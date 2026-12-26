@@ -11,7 +11,7 @@ from .items import Items
 
 log = logging.getLogger("mooncat-dashboard")
 STALE_AFTER = 14 * 86400
-HEADERS = {"User-Agent": "collection-tracker/1.0"}
+HEADERS = {"User-Agent": store.USER_AGENT}
 
 
 class Sync:
@@ -73,8 +73,8 @@ class Sync:
         if self.errors[source]:
             log.warning("%s sync: %s", source, self.errors[source])
 
-    def _sync_store(self, client: httpx.Client) -> bool:
-        self.save_catalog(store.fetch(client, config.STORE_URL))
+    def _sync_store(self, _client: httpx.Client) -> bool:
+        self.save_catalog(store.fetch(config.STORE_URL))
         return True
 
     def save_catalog(self, products: list[dict]) -> None:

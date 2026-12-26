@@ -1,12 +1,15 @@
 """Mooncat's catalog, from the public product feed every Shopify store has (/products.json)."""
 import html
+import json
 import re
+import subprocess
 import time
-
-import httpx
+from collections.abc import Callable
+from typing import NamedTuple
 
 from . import finishes, shades
 
+USER_AGENT = "collection-tracker/1.0"
 PAGE_SIZE = 250
 MAX_PAGES = 20
 SET_TAGS = {"bundle", "bundle:product", "product-bundle", "collection-set"}
@@ -30,18 +33,45 @@ class StoreError(Exception):
         self.retry_after = retry_after
 
 
-def fetch(client: httpx.Client, base_url: str) -> list[dict]:
+class Response(NamedTuple):
+    status: int
+    retry_after: str
+    body: bytes
+
+
+def curl(url: str) -> Response:
+    """Mooncat's host answers Python's HTTP clients with 429 whatever the rate, but accepts curl."""
+    try:
+        # no shell, and the address only comes from this server's own settings
+        run = subprocess.run(  # noqa: S603
+            ["curl", "--silent", "--show-error", "--location", "--max-redirs", "5", "--compressed",  # noqa: S607
+             "--proto", "=http,https", "--max-time", "30", "--user-agent", USER_AGENT,
+             "--write-out", r"\n%{http_code} %header{retry-after}", "--url", url],
+            capture_output=True, timeout=40, check=False,
+        )
+    except FileNotFoundError as e:
+        raise StoreError("curl isn't installed, and the store check needs it") from e
+    except subprocess.TimeoutExpired as e:
+        raise StoreError("Mooncat's store took too long to answer") from e
+    if run.returncode:
+        reason = run.stderr.decode(errors="replace").strip() or f"curl error {run.returncode}"
+        raise StoreError(f"Couldn't reach Mooncat's store: {reason}")
+    body, _, trailer = run.stdout.rpartition(b"\n")
+    status, _, retry_after = trailer.decode().partition(" ")
+    return Response(int(status), retry_after.strip(), body)
+
+
+def fetch(base_url: str, get: Callable[[str], Response] = curl) -> list[dict]:
     products: dict[int, dict] = {}
     for page in range(1, MAX_PAGES + 1):
-        res = client.get(f"{base_url}/products.json", params={"limit": PAGE_SIZE, "page": page})
-        if res.status_code == 429:
-            wait = res.headers.get("retry-after", "")
+        res = get(f"{base_url}/products.json?limit={PAGE_SIZE}&page={page}")
+        if res.status == 429:
             raise StoreError("Mooncat's store isn't taking requests from the dashboard right now",
-                             int(wait) if wait.isdigit() else 60)
-        if res.status_code != 200:
-            raise StoreError(f"Mooncat's store answered with status {res.status_code}")
+                             int(res.retry_after) if res.retry_after.isdigit() else 60)
+        if res.status != 200:
+            raise StoreError(f"Mooncat's store answered with status {res.status}")
         try:
-            batch = res.json()["products"]
+            batch = json.loads(res.body)["products"]
         except (ValueError, KeyError, TypeError) as e:
             raise StoreError("Mooncat's product feed wasn't in the expected format") from e
         products.update((p["id"], parse_product(p, base_url)) for p in batch if p.get("variants"))

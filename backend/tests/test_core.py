@@ -1,4 +1,7 @@
-import httpx
+import json
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
 import pytest
 from app import collection, finishes, shades, sheet, store
 from app.db import Database
@@ -133,10 +136,43 @@ def test_events_only_after_first_sync(tmp_path):
 
 
 def test_store_errors_are_reported():
-    limited = httpx.MockTransport(lambda r: httpx.Response(429, headers={"retry-after": "90"}))
-    with httpx.Client(transport=limited) as c, pytest.raises(store.StoreError) as e:
-        store.fetch(c, "https://shop")
+    with pytest.raises(store.StoreError) as e:
+        store.fetch("https://shop", lambda url: store.Response(429, "90", b""))
     assert e.value.retry_after == 90
+    with pytest.raises(store.StoreError, match="expected format"):
+        store.fetch("https://shop", lambda url: store.Response(200, "", b"<html>"))
+
+
+def test_curl(monkeypatch):
+    """The real curl against a local server: body, status, retry-after and connection errors."""
+    raw = {"id": 1, "title": "Shärk\nBait", "handle": "x", "variants": [{"price": "18.00", "available": True}]}
+
+    class Shop(BaseHTTPRequestHandler):
+        def do_GET(self):
+            ok = self.path == "/products.json?limit=250&page=1" and self.headers["User-Agent"] == store.USER_AGENT
+            self.send_response(200 if ok else 429)
+            if not ok:
+                self.send_header("Retry-After", "90")
+            self.end_headers()
+            self.wfile.write(json.dumps({"products": [raw]}, indent=1).encode() if ok else b"slow\ndown")
+
+        def log_message(self, *args):
+            pass
+
+    server = HTTPServer(("127.0.0.1", 0), Shop)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{server.server_port}"
+    try:
+        assert [p["price"] for p in store.fetch(url)] == [18.0]
+        assert store.curl(f"{url}/other") == (429, "90", b"slow\ndown")
+    finally:
+        server.shutdown()
+        server.server_close()
+    with pytest.raises(store.StoreError, match="Couldn't reach"):
+        store.curl(url)
+    monkeypatch.setenv("PATH", "")
+    with pytest.raises(store.StoreError, match="isn't installed"):
+        store.curl(url)
 
 
 def test_rate_limit_backs_off(tmp_path, monkeypatch):

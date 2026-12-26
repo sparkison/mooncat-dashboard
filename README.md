@@ -62,7 +62,7 @@ backend/.venv/bin/python tools/import_swatches.py "<sheet link>"   # downloads t
 
 Mooncat runs on Shopify, which publishes the catalog as JSON at `/products.json`. A check is two requests. If the store asks to slow down, the app leaves it alone until the next day's check. A warning only shows once the catalog is two weeks old.
 
-**Known issue:** Mooncat's host currently answers this app's requests with "429 too many requests", even the first one. The last catalog stays in use, and Settings lets you update it with files saved from a browser.
+Checks run through `curl` (included in the Docker image), because Mooncat's host answers Python's HTTP clients with "429 too many requests" even on the first request. If `curl` gets refused too, the last catalog stays in use, and Settings lets you update it with files saved from a browser.
 
 - **Available:** price, in stock or not, photos, finishes, colors, set membership, retired / won't-restock / low-stock labels. These labels are Mooncat's own product tags, which it could change at any time.
 - **Not available:** exact stock counts, past prices, and anything in a Mooncat account (orders, reward points).
