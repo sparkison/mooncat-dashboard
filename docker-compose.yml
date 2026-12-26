@@ -1,0 +1,14 @@
+services:
+  mooncat-dashboard:
+    build: .
+    # image: ghcr.io/sparkison/mooncat-dashboard:latest   # once GitHub Actions has published it
+    container_name: mooncat-dashboard
+    ports:
+      - "8010:8010"
+    environment:
+      SHEET_URL: ${SHEET_URL:-}            # from .env, or set it on the Settings page
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}  # empty = anyone on your network can edit
+      PRIVATE: ${PRIVATE:-false}           # true = ask for the password before showing anything
+    volumes:
+      - ./data:/data
+    restart: unless-stopped

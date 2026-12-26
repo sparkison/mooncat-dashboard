@@ -1,0 +1,94 @@
+import importlib
+
+import pytest
+from app import config
+from fastapi.testclient import TestClient
+
+
+@pytest.fixture
+def make_client(tmp_path, monkeypatch):
+    def make(password="meow", private=False):  # noqa: S107
+        monkeypatch.setattr(config, "DATA_DIR", tmp_path)
+        monkeypatch.setattr(config, "ADMIN_PASSWORD", password)
+        monkeypatch.setattr(config, "PRIVATE", private)
+        from app import main
+        importlib.reload(main)
+        return TestClient(main.app)  # not entered, so no background sync
+    return make
+
+
+def unlock(client):
+    assert client.post("/api/auth/login", json={"password": "meow"}).status_code == 200
+
+
+def test_changes_need_the_password_but_viewing_does_not(make_client):
+    client = make_client()
+    assert client.get("/api/overview").json()["polishes"] == []
+    new = {"kind": "polishes", "name": "Raven"}
+    assert client.post("/api/items", json=new).status_code == 401
+    assert client.put("/api/wishlist/1", json={"wished": True}).status_code == 401
+    assert client.get("/api/sheet").status_code == 401
+    unlock(client)
+    assert client.post("/api/items", json=new).status_code == 200
+    assert client.put("/api/wishlist/1", json={"wished": True}).status_code == 404  # unlocked, no such product
+
+
+def test_private_mode_hides_everything(make_client):
+    client = make_client(private=True)
+    open_paths = {"/api/auth", "/api/auth/login", "/api/auth/logout", "/api/health"}
+    for route in client.app.routes:
+        path = getattr(route, "path", "")
+        if not path.startswith("/api/") or path in open_paths:
+            continue
+        for method in route.methods:
+            url = path.replace("{item_id}", "1").replace("{product_id}", "1").replace("{name}", "x.webp")
+            assert client.request(method, url).status_code == 401, (method, path)
+    assert client.get("/openapi.json").status_code == 404
+    assert client.get("/api/health").status_code == 200
+    assert client.get("/api/auth").json() == {"required": True, "authenticated": False, "private": True}
+    assert client.post("/api/auth/login", json={"password": "woof"}).status_code == 401
+    unlock(client)
+    assert client.get("/api/overview").status_code == 200
+
+
+def test_item_lifecycle(make_client):
+    client = make_client(password="")
+    raven = {"kind": "polishes", "name": " Raven ", "price": 16, "discount": 16}
+    new = client.post("/api/items", json=raven).json()["id"]
+    url = f"/api/items/{new}"
+    assert client.patch(url, json={"rating": 5}).status_code == 200
+    [polish] = client.get("/api/overview").json()["polishes"]
+    assert (polish["name"], polish["rating"], polish["bonus"]) == ("Raven", 5, True)
+    client.patch(url, json={"rating": None})
+    assert client.get("/api/overview").json()["polishes"][0]["rating"] is None
+    client.delete(url)
+    data = client.get("/api/overview").json()
+    assert data["polishes"] == [] and data["removed"][0]["name"] == "Raven"
+    client.post(f"{url}/restore")
+    assert len(client.get("/api/overview").json()["polishes"]) == 1
+
+
+@pytest.mark.parametrize("bad", [{"name": " "}, {"price": -1}, {"rating": 6}, {"price": "NaN"}])
+def test_bad_values_are_rejected(make_client, bad):
+    client = make_client(password="")
+    new = client.post("/api/items", json={"kind": "polishes", "name": "Raven"}).json()["id"]
+    assert client.patch(f"/api/items/{new}", json=bad).status_code == 422
+
+
+def test_catalog_upload(make_client):
+    client = make_client(password="")
+    raw = {"id": 1, "title": "Raven", "handle": "raven", "product_type": "Nail Polishes", "tags": [],
+           "images": [], "variants": [{"price": "16.00", "available": True}]}
+    assert client.post("/api/catalog", json={"products": [raw]}).json() == {"count": 1}
+    assert client.get("/api/overview").json()["shop"][0]["title"] == "Raven"
+    assert client.get("/api/status").json()["store"]["last_sync"]
+    assert client.post("/api/catalog", json={"products": [{"nope": 1}]}).status_code == 422
+    assert client.post("/api/catalog", json={"products": []}).status_code == 422
+
+
+def test_unknown_item(make_client):
+    assert make_client(password="").patch("/api/items/99", json={"rating": 1}).status_code == 404
+
+
+def test_swatch_names_are_restricted(make_client):
+    assert make_client().get("/api/swatches/..%2Fmooncat-dashboard.db").status_code == 404

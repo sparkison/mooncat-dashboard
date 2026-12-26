@@ -1,0 +1,9 @@
+.env
+*.db*
+__pycache__/
+.venv/
+data/
+*.log
+.ruff_cache/
+.pytest_cache/
+.DS_Store

@@ -1,0 +1,85 @@
+<h1><img src="frontend/public/favicon.svg" alt="" width="40" align="top"> Mooncat Dashboard</h1>
+
+A self-hosted dashboard for a [Mooncat](https://www.mooncat.com) nail polish collection. It combines a Google Sheet of purchases with Mooncat's live catalog. A personal project, not affiliated with Mooncat.
+
+- **Dashboard:** what was spent, saved and received free, favorite finishes, progress through each Mooncat set, and what's worth a look in the store.
+- **Collection:** every polish with its swatch, finish, rating and price. Search, filter by finish, rating, freebies or retired shades, and sort by rainbow.
+- **Shop:** Mooncat's catalog marked with what's owned, a wishlist, and "last chance" shades that won't be restocked.
+- **Stamping:** stamping polishes and Maniology plates.
+- **Edit anything:** add, change, rate and remove items in the dashboard, with or without a Google Sheet. Add a polish straight from the shop.
+
+## Running it
+
+```bash
+cp .env.example .env      # then fill in SHEET_URL
+docker compose up -d --build
+```
+
+Open `http://<your-server>:8010`. The sheet can also be connected on the Settings page.
+
+| Variable | Default | |
+|---|---|---|
+| `SHEET_URL` | *(none)* | Google Sheet link, shared as "anyone with the link can view" |
+| `ADMIN_PASSWORD` | *(none)* | Password for making changes. Viewing stays open. Unlocking lasts 30 days per browser. |
+| `PRIVATE` | `false` | Set to `true` to lock the whole dashboard behind `ADMIN_PASSWORD`, viewing included. It won't start without a password. |
+| `SYNC_INTERVAL` | `3600` | Seconds between checks of the store and the sheet (at least 300) |
+| `PORT` | `8010` | Web port inside the container |
+| `DATA_DIR` | `/data` | SQLite database and swatches |
+
+It's meant for a home network. Don't expose it to the internet without authentication in front.
+
+## The sheet
+
+The sheet is optional and only ever read. Where it and the dashboard differ, the dashboard wins:
+
+- **Edited here:** only the changed fields stop following the sheet. "Use the sheet's values" undoes that.
+- **Removed here:** stays removed. Restore it from Settings.
+- **Deleted from the sheet:** goes from the dashboard too, unless it was edited here.
+- **Renamed in the sheet:** stays the same item, as long as it's on the same row.
+
+Tabs are recognised by their headers, so a "2027" tab laid out like "2026" is picked up by itself:
+
+| Tab | Headers |
+|---|---|
+| Polishes | Name, Type, Price, Discount, Total, Review |
+| Stamping polishes | Name, Type, Price, Discount, Total |
+| Plates | Maniology Plate, Number |
+
+A polish with a total of $0 counts as a bonus. If its price is $0 too, it's valued at Mooncat's current price.
+
+Names are matched to the store, allowing for small spelling differences. Settings lists anything that looks like a typo.
+
+**Swatches:** pictures in the sheet aren't part of its CSV export, so they're imported by hand. Rerun this after adding some; polishes without one show Mooncat's photo.
+
+```bash
+backend/.venv/bin/python tools/import_swatches.py "<sheet link>"   # downloads the whole sheet, about 170 MB
+```
+
+## The store
+
+Mooncat runs on Shopify, which publishes the catalog as JSON at `/products.json`. A check is two requests. If the store asks to slow down, the app waits as long as it's told to.
+
+**Known issue:** Mooncat's host currently answers this app's requests with "429 too many requests", even the first one. The last catalog stays in use, and Settings lets you update it with files saved from a browser.
+
+- **Available:** price, in stock or not, photos, finishes, colors, set membership, retired / won't-restock / low-stock labels. These labels are Mooncat's own product tags, which it could change at any time.
+- **Not available:** exact stock counts, past prices, and anything in a Mooncat account (orders, reward points).
+- New releases, restocks, sell-outs and price changes are recorded from the first check onward.
+
+## Development
+
+```bash
+# backend (Python 3.12+)
+cd backend
+python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
+SHEET_URL=... DATA_DIR=../data .venv/bin/uvicorn app.main:app --reload --port 8010
+.venv/bin/pytest
+.venv/bin/ruff check ..
+
+# frontend (Node 24), proxies /api to :8010
+cd frontend
+npm install
+npm run dev
+npm test && npm run lint
+```
+
+React, Vite, Tailwind and [shadcn/ui](https://ui.shadcn.com), with the [Catppuccin Latte & Mocha](https://shadcnthemes.com/themes/catppuccin-latte-mocha) theme.

@@ -1,0 +1,7 @@
+-r requirements.txt
+pytest==9.*
+ruff==0.17.*
+pip-audit==2.*
+# tools/import_swatches.py
+openpyxl==3.*
+pillow>=11

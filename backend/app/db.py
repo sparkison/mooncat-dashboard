@@ -1,0 +1,136 @@
+"""SQLite storage. One connection shared across threads, guarded by a lock."""
+import json
+import sqlite3
+import threading
+import time
+from collections.abc import Iterator
+from contextlib import contextmanager
+from pathlib import Path
+from typing import Any
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS settings (
+  key   TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS products (
+  id         INTEGER PRIMARY KEY,         -- Shopify product id
+  listed     INTEGER NOT NULL DEFAULT 1,  -- 0: no longer in the store's feed
+  available  INTEGER NOT NULL,
+  price      REAL NOT NULL,
+  data       TEXT NOT NULL                -- JSON, see store.parse_product
+);
+CREATE TABLE IF NOT EXISTS events (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  product_id INTEGER NOT NULL,
+  type       TEXT NOT NULL,               -- 'new' | 'restocked' | 'sold_out' | 'price'
+  old_price  REAL,
+  new_price  REAL,
+  at         INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS events_at ON events (at);
+CREATE TABLE IF NOT EXISTS items (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  kind       TEXT NOT NULL,               -- 'polishes' | 'stamping' | 'plates'
+  sheet_key  TEXT,                        -- NULL: added in the dashboard
+  position   INTEGER NOT NULL DEFAULT 0,  -- row order in the sheet
+  base       TEXT NOT NULL,               -- JSON: from the sheet, or as entered in the dashboard
+  edits      TEXT NOT NULL DEFAULT '{}',  -- JSON: dashboard changes that override the sheet
+  hidden     INTEGER NOT NULL DEFAULT 0,  -- removed in the dashboard
+  created_at INTEGER NOT NULL,
+  UNIQUE (kind, sheet_key)
+);
+CREATE TABLE IF NOT EXISTS wishlist (
+  product_id INTEGER PRIMARY KEY,
+  added_at   INTEGER NOT NULL
+);
+"""
+
+
+class Database:
+    def __init__(self, path: Path):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        self._conn = sqlite3.connect(path, check_same_thread=False)
+        self._conn.row_factory = sqlite3.Row
+        self._lock = threading.RLock()
+        with self._lock:
+            self._conn.execute("PRAGMA journal_mode=WAL")
+            self._conn.executescript(SCHEMA)
+            self._conn.commit()
+
+    def query(self, sql: str, params: tuple | list = ()) -> list[dict]:
+        with self._lock:
+            return [dict(r) for r in self._conn.execute(sql, params).fetchall()]
+
+    def execute(self, sql: str, params: tuple | list = ()) -> None:
+        with self._lock, self._conn:
+            self._conn.execute(sql, params)
+
+    @contextmanager
+    def transaction(self) -> Iterator[sqlite3.Connection]:
+        with self._lock, self._conn:
+            yield self._conn
+
+    # --- settings ------------------------------------------------------------------
+    def get_setting(self, key: str, default: Any = None) -> Any:
+        rows = self.query("SELECT value FROM settings WHERE key = ?", (key,))
+        return json.loads(rows[0]["value"]) if rows else default
+
+    def set_setting(self, key: str, value: Any) -> None:
+        self.execute(
+            "INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            (key, json.dumps(value)),
+        )
+
+    # --- products ------------------------------------------------------------------
+    def products(self) -> list[dict]:
+        return [
+            {**json.loads(r["data"]), "listed": bool(r["listed"])}
+            for r in self.query("SELECT data, listed FROM products ORDER BY id DESC")
+        ]
+
+    def save_products(self, products: list[dict]) -> None:
+        """Replaces the catalog and records what changed since last time, all in one transaction."""
+        now = int(time.time())
+        with self._lock, self._conn:
+            before = {r["id"]: r for r in self.query("SELECT id, listed, available, price FROM products")}
+            for p in products:
+                old = before.get(p["id"])
+                if before:  # the very first sync isn't news
+                    self._record_changes(old, p, now)
+                self._conn.execute(
+                    "INSERT INTO products (id, listed, available, price, data) VALUES (?, 1, ?, ?, ?) "
+                    "ON CONFLICT(id) DO UPDATE SET listed = 1, available = excluded.available, "
+                    "price = excluded.price, data = excluded.data",
+                    (p["id"], int(p["available"]), p["price"], json.dumps(p)),
+                )
+            gone = before.keys() - {p["id"] for p in products}
+            self._conn.executemany("UPDATE products SET listed = 0 WHERE id = ?", [(i,) for i in gone])
+
+    def _record_changes(self, old: dict | None, p: dict, now: int) -> None:
+        def add(kind: str, old_price: float | None = None) -> None:
+            self._conn.execute(
+                "INSERT INTO events (product_id, type, old_price, new_price, at) VALUES (?, ?, ?, ?, ?)",
+                (p["id"], kind, old_price, p["price"], now),
+            )
+
+        if old is None:
+            add("new")
+            return
+        if bool(old["available"]) != p["available"]:
+            add("restocked" if p["available"] else "sold_out")
+        if old["price"] != p["price"]:
+            add("price", old["price"])
+
+    def events(self, limit: int = 100) -> list[dict]:
+        return self.query("SELECT * FROM events ORDER BY at DESC, id DESC LIMIT ?", (limit,))
+
+    # --- wishlist ------------------------------------------------------------------
+    def wishlist(self) -> set[int]:
+        return {r["product_id"] for r in self.query("SELECT product_id FROM wishlist")}
+
+    def set_wish(self, product_id: int, wished: bool) -> None:
+        if wished:
+            self.execute("INSERT OR IGNORE INTO wishlist VALUES (?, ?)", (product_id, int(time.time())))
+        else:
+            self.execute("DELETE FROM wishlist WHERE product_id = ?", (product_id,))
