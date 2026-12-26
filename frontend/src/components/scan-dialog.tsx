@@ -126,7 +126,7 @@ export function ScanDialog({ data, onClose }: { data: Overview; onClose: () => v
         <DialogHeader>
           <DialogTitle>Scan boxes</DialogTitle>
           <DialogDescription>
-            Show the barcode, then the name printed above it. Several boxes can go one after another, or in one photo.
+            Show the barcode. If it’s a new one, show the name printed above it too. Several boxes can go one after another, or in one photo.
           </DialogDescription>
         </DialogHeader>
         {live && <LiveScanner onFrame={onFrame} onError={() => setLive(false)} />}
@@ -170,7 +170,7 @@ export function ScanDialog({ data, onClose }: { data: Overview; onClose: () => v
                     <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
                       {live || busy ? (
                         <>
-                          <Loader2 className="size-3.5 animate-spin" /> {r.code ? "Got the barcode. Now show the name, or type it." : "Reading the name…"}
+                          <Loader2 className="size-3.5 animate-spin" /> {r.code ? "This barcode is new. Now show the name, or type it." : "Reading the name…"}
                         </>
                       ) : (
                         "Couldn’t read the name. Type it, or take a photo of it."
@@ -205,7 +205,7 @@ export function ScanDialog({ data, onClose }: { data: Overview; onClose: () => v
             </div>
             <Button disabled={save.isPending || !(chosen.length || learned.length)} onClick={() => save.mutate()}>
               {save.isPending && <Loader2 className="animate-spin" />}
-              {chosen.length ? `Add ${plural(chosen.length, "polish", "polishes")}` : "Remember barcodes"}
+              {chosen.length ? `Add ${plural(chosen.length, "polish", "polishes")}` : learned.length ? "Remember barcodes" : "Nothing to add"}
             </Button>
           </div>
         )}

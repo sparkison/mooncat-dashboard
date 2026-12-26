@@ -5,12 +5,15 @@ import time
 
 import httpx
 
-from . import config, sheet, store
+from . import config, details, sheet, store
 from .db import Database
 from .items import Items
 
 log = logging.getLogger("mooncat-dashboard")
 STALE_AFTER = 14 * 86400
+PAGE_PAUSE = 5  # seconds between product pages
+PAGES_REFRESH = 90 * 86400  # review scores drift slowly
+PAGES_RETRY = 3600
 HEADERS = {"User-Agent": store.USER_AGENT}
 
 
@@ -33,7 +36,12 @@ class Sync:
         }
         # a missed store check is routine; a catalog this old is worth mentioning
         old = time.time() - (result["store"]["last_sync"] or 0) > STALE_AFTER
-        return result | {"catalog_stale": old, "syncing": self._lock.locked(), "sheet_connected": bool(self.sheet_url)}
+        return result | {
+            "catalog_stale": old,
+            "details_left": len(self.db.details_due(0)),
+            "syncing": self._lock.locked(),
+            "sheet_connected": bool(self.sheet_url),
+        }
 
     async def run(self) -> None:
         """Checks every minute what's due, so restarts don't cause extra requests."""
@@ -42,6 +50,48 @@ class Sync:
             if due:
                 await self.sync(due)
             await asyncio.sleep(60)
+
+    async def read_pages(self) -> None:
+        """Reads product pages one at a time, saving each, so a restart carries on where it stopped."""
+        while True:
+            try:
+                wait = await asyncio.to_thread(self.read_next_page)
+            except Exception:
+                log.exception("reading product pages failed")
+                wait = PAGES_RETRY
+            await asyncio.sleep(wait)
+
+    def read_next_page(self) -> float:
+        """Returns how many seconds to leave the store alone."""
+        if (blocked := self._store_blocked_until - time.time()) > 0:
+            return blocked
+        due = self.db.details_due(int(time.time()) - PAGES_REFRESH)
+        if not due:
+            return 60
+        product = due[0]
+        try:
+            page = store.curl(product["url"])
+        except store.StoreError as e:
+            log.warning("product pages: %s; trying again in an hour", e)
+            return PAGES_RETRY
+        if page.status == 404:
+            self.db.save_details(product["id"], {})
+            return PAGE_PAUSE
+        if page.status != 200:
+            log.warning("product pages: status %s; trying again later", page.status)
+            wait = max(PAGES_RETRY, int(page.retry_after) if page.retry_after.isdigit() else 0)
+            if page.status == 429:
+                self._store_blocked_until = time.time() + wait
+            return wait
+        found = details.parse(page.body.decode(errors="replace"))
+        if not found["barcode"] and not found["ingredients"] and found["rating"] is None:
+            # a redesign or a "please wait" page: don't go through hundreds of them for nothing
+            log.warning("product pages: nothing recognized on %s; trying again in an hour", product["url"])
+            return PAGES_RETRY
+        self.db.save_details(product["id"], found)
+        if len(due) == 1:
+            log.info("product pages: all read")
+        return PAGE_PAUSE
 
     def _due(self, source: str) -> bool:
         interval = config.STORE_SYNC_INTERVAL if source == "store" else config.SYNC_INTERVAL

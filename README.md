@@ -7,7 +7,7 @@ A self-hosted dashboard for a [Mooncat](https://www.mooncat.com) nail polish col
 - **Shop:** Mooncat's catalog marked with what's owned, a wishlist, and "last chance" shades that won't be restocked.
 - **Stamping:** stamping polishes and Maniology plates.
 - **Edit anything:** add, change, rate and remove items in the dashboard, with or without a Google Sheet. Add a polish straight from the shop.
-- **Scan boxes:** point the camera at the back of a box, or take a photo of several. A new barcode is matched by reading the name printed above it, then remembered. All of it runs in the browser. (Live camera needs HTTPS or localhost; on plain `http://` it takes a photo instead.)
+- **Scan boxes:** point the camera at the back of a box, or take a photo of several. Barcodes come from Mooncat's product pages; one it doesn't know is matched by reading the name printed above it, then remembered. All of it runs in the browser. (Live camera needs HTTPS or localhost; on plain `http://` it takes a photo instead.)
 
 ## Running it
 
@@ -63,6 +63,8 @@ backend/.venv/bin/python tools/import_swatches.py "<sheet link>"   # downloads t
 Mooncat runs on Shopify, which publishes the catalog as JSON at `/products.json`. A check is two requests. If the store asks to slow down, the app leaves it alone until the next day's check. A warning only shows once the catalog is two weeks old.
 
 Checks run through `curl` (included in the Docker image), because Mooncat's host answers Python's HTTP clients with "429 too many requests" even on the first request. If `curl` gets refused too, the last catalog stays in use, and Settings lets you update it with files saved from a browser.
+
+**Product pages:** barcodes, review scores, application advice and ingredients are only on each product's own page. The app reads those in the background, one every 5 seconds (about 25 minutes the first time), and keeps them in its database. After that it only reads new releases, and rereads each page every 90 days. It stops for at least an hour if the store objects or a page looks wrong.
 
 - **Available:** price, in stock or not, photos, finishes, colors, set membership, retired / won't-restock / low-stock labels. These labels are Mooncat's own product tags, which it could change at any time.
 - **Not available:** exact stock counts, past prices, and anything in a Mooncat account (orders, reward points).

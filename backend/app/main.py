@@ -36,11 +36,12 @@ _last_refresh = -math.inf
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    task = asyncio.create_task(sync.run())
+    tasks = [asyncio.create_task(sync.run()), asyncio.create_task(sync.read_pages())]
     yield
-    task.cancel()
-    with suppress(asyncio.CancelledError):
-        await task
+    for task in tasks:
+        task.cancel()
+        with suppress(asyncio.CancelledError):
+            await task
 
 
 app = FastAPI(title="Mooncat Dashboard", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
@@ -63,8 +64,12 @@ def overview():
     polishes = collection.owned(items.all("polishes"), products, SWATCHES)
     owned_ids = {p["product"]["id"] for p in polishes if p["product"]}
     wishlist = db.wishlist()
+    details = db.details()
     shop = [
-        {**p, "owned": p["id"] in owned_ids, "wished": p["id"] in wishlist}
+        {
+            **p, "owned": p["id"] in owned_ids, "wished": p["id"] in wishlist,
+            "rating": (d := details.get(p["id"], {})).get("rating"), "reviews": d.get("reviews", 0),
+        }
         for p in products if p["kind"] != "other"
     ]
     return {
@@ -159,7 +164,7 @@ class BarcodeIn(BaseModel):
 
 @app.put("/api/barcodes/{code}", dependencies=ADMIN)
 def remember_barcode(code: Annotated[str, Path(pattern=r"^\d{8,14}$")], body: BarcodeIn):
-    """Mooncat's feed has no barcodes, so each one is learned the first time it's scanned."""
+    """For barcodes Mooncat's product pages don't have, or have wrong."""
     if not db.query("SELECT 1 FROM products WHERE id = ?", (body.product_id,)):
         raise HTTPException(404, "No such product")
     db.remember_barcode(code.zfill(14), body.product_id)

@@ -44,7 +44,7 @@ def curl(url: str) -> Response:
     try:
         # no shell, and the address only comes from this server's own settings
         run = subprocess.run(  # noqa: S603
-            ["curl", "--silent", "--show-error", "--location", "--max-redirs", "5", "--compressed",  # noqa: S607
+            ["curl", "--silent", "--show-error", "--globoff", "--location", "--max-redirs", "5", "--compressed",  # noqa: S607
              "--proto", "=http,https", "--max-time", "30", "--user-agent", USER_AGENT,
              "--write-out", r"\n%{http_code} %header{retry-after}", "--url", url],
             capture_output=True, timeout=40, check=False,

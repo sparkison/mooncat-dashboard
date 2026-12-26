@@ -1,4 +1,4 @@
-import { Check, ExternalLink, Plus } from "lucide-react"
+import { Check, ExternalLink, Plus, Star } from "lucide-react"
 import { useMemo, useState } from "react"
 
 import { Picker, SearchBox } from "@/components/filters"
@@ -24,6 +24,7 @@ const SORT = [
   ["newest", "Newest first"],
   ["name", "Name"],
   ["price", "Lowest price"],
+  ["rating", "Best rated"],
 ] as const
 type Show = (typeof SHOW)[number][0]
 type Sort = (typeof SORT)[number][0]
@@ -36,10 +37,14 @@ const MATCHES: Record<Show, (p: ShopProduct) => boolean> = {
   care: (p) => p.kind === "care",
   all: (p) => p.kind === "polish",
 }
+/** Pulls scores with few reviews toward a typical 4.8, so one 5-star review doesn't beat thousands at 4.9. */
+const score = (p: ShopProduct) => (p.rating == null ? 0 : (p.rating * p.reviews + 4.8 * 50) / (p.reviews + 50))
+
 const COMPARE: Record<Sort, (a: ShopProduct, b: ShopProduct) => number> = {
   newest: (a, b) => (b.published_at ?? "").localeCompare(a.published_at ?? ""),
   name: (a, b) => a.title.localeCompare(b.title),
   price: (a, b) => a.price - b.price || a.title.localeCompare(b.title),
+  rating: (a, b) => score(b) - score(a) || a.title.localeCompare(b.title),
 }
 
 export function ShopView({ data }: { data: Overview }) {
@@ -99,6 +104,12 @@ export function ShopView({ data }: { data: Overview }) {
               <span className="text-xs text-muted-foreground">
                 {[p.finishes.join(", "), p.collections[0]].filter(Boolean).join(" · ")}
               </span>
+              {p.rating != null && p.reviews > 0 && (
+                <span className="flex items-center gap-1 text-xs text-muted-foreground tabular-nums">
+                  <Star className="size-3 fill-current" aria-hidden />
+                  <span className="sr-only">Rated</span> {p.rating.toFixed(1)} ({p.reviews.toLocaleString()})
+                </span>
+              )}
               <div className="mt-auto flex min-h-8 items-center gap-1.5 pt-1">
                 <span className="tabular-nums">{formatMoney(p.price)}</span>
                 <StockBadge product={p} />

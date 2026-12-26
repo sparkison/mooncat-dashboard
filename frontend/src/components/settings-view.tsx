@@ -53,6 +53,12 @@ export function SettingsView({ data }: { data?: Overview }) {
         <CardContent className="flex flex-col gap-2">
           <SourceRow label="Google Sheet" source={status?.sheet} />
           <SourceRow label="Mooncat store" source={status?.store} calm={!status?.catalog_stale} />
+          <div className="flex flex-wrap justify-between gap-x-3">
+            <span className="font-medium">Barcodes and reviews</span>
+            <span className="text-muted-foreground">
+              {!status ? "" : status.details_left ? `Reading Mooncat’s pages, ${status.details_left} to go` : "Up to date"}
+            </span>
+          </div>
         </CardContent>
       </Card>
       {!locked && <CatalogCard />}

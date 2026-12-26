@@ -44,6 +44,11 @@ CREATE TABLE IF NOT EXISTS barcodes (
   code       TEXT PRIMARY KEY,            -- GTIN, 14 digits
   product_id INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS details (
+  product_id INTEGER PRIMARY KEY,
+  fetched_at INTEGER NOT NULL,
+  data       TEXT NOT NULL                -- JSON, see details.parse; '{}' if the page is gone
+);
 CREATE TABLE IF NOT EXISTS wishlist (
   product_id INTEGER PRIMARY KEY,
   added_at   INTEGER NOT NULL
@@ -129,9 +134,29 @@ class Database:
     def events(self, limit: int = 100) -> list[dict]:
         return self.query("SELECT * FROM events ORDER BY at DESC, id DESC LIMIT ?", (limit,))
 
+    # --- details from product pages -------------------------------------------------
+    def details(self) -> dict[int, dict]:
+        return {r["product_id"]: json.loads(r["data"]) for r in self.query("SELECT product_id, data FROM details")}
+
+    def save_details(self, product_id: int, data: dict) -> None:
+        row = (product_id, int(time.time()), json.dumps(data))
+        self.execute("INSERT OR REPLACE INTO details VALUES (?, ?, ?)", row)
+
+    def details_due(self, before: int) -> list[dict]:
+        """Single bottles whose page was never read (newest first), then those last read before a time."""
+        return self.query(
+            "SELECT p.id, json_extract(p.data, '$.url') AS url FROM products p "
+            "LEFT JOIN details d ON d.product_id = p.id "
+            "WHERE p.listed = 1 AND json_extract(p.data, '$.kind') IN ('polish', 'care') "
+            "AND (d.fetched_at IS NULL OR d.fetched_at < ?) ORDER BY d.fetched_at IS NOT NULL, d.fetched_at, p.id DESC",
+            (before,),
+        )
+
     # --- barcodes ------------------------------------------------------------------
     def barcodes(self) -> dict[str, int]:
-        return {r["code"]: r["product_id"] for r in self.query("SELECT * FROM barcodes")}
+        """From Mooncat's product pages, and learned by scanning, which wins."""
+        found = {d["barcode"]: i for i, d in self.details().items() if d.get("barcode")}
+        return found | {r["code"]: r["product_id"] for r in self.query("SELECT * FROM barcodes")}
 
     def remember_barcode(self, code: str, product_id: int) -> None:
         self.execute("INSERT OR REPLACE INTO barcodes VALUES (?, ?)", (code, product_id))

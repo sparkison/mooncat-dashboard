@@ -19,7 +19,13 @@ export type Product = {
   best_seller: boolean
 }
 
-export type ShopProduct = Product & { owned: boolean; wished: boolean }
+export type ShopProduct = Product & {
+  owned: boolean
+  wished: boolean
+  /** average review on Mooncat, out of 5; null until its page has been read */
+  rating: number | null
+  reviews: number
+}
 
 export type Kind = "polishes" | "stamping" | "plates"
 
@@ -91,12 +97,12 @@ export type Overview = {
   removed: Item[]
   shop: ShopProduct[]
   events: StoreEvent[]
-  /** 14-digit barcode -> product id, learned by scanning */
+  /** 14-digit barcode -> product id, from the store or learned by scanning */
   barcodes: Record<string, number>
 }
 
 export type SourceStatus = { last_sync: number | null; error: string | null }
-export type Status = { store: SourceStatus; sheet: SourceStatus; catalog_stale: boolean; syncing: boolean; sheet_connected: boolean }
+export type Status = { store: SourceStatus; sheet: SourceStatus; catalog_stale: boolean; details_left: number; syncing: boolean; sheet_connected: boolean }
 export type AuthStatus = { required: boolean; authenticated: boolean; private: boolean }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
