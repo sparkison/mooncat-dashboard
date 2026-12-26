@@ -4,7 +4,7 @@ import { useMemo, useState } from "react"
 import { AskChatgpt } from "@/components/ask-chatgpt"
 import { Picker } from "@/components/filters"
 import { PolishImageWithColor } from "@/components/polish-image"
-import { SaveButton, SkittleHand } from "@/components/skittle-hand"
+import { SaveButton, SkittleGrid, SkittleHand } from "@/components/skittle-hand"
 import { StoreLink } from "@/components/store-link"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -69,21 +69,23 @@ export function IdeasView({ data }: { data: Overview }) {
           <CardHeader>
             <CardTitle>Saved skittles</CardTitle>
           </CardHeader>
-          <CardContent className="grid gap-x-8 gap-y-6 md:grid-cols-2 xl:grid-cols-3">
-            {saved.map((s) => (
-              <SkittleHand
-                key={s.id}
-                title={s.name ?? STYLES[s.style as Style]?.label ?? "Skittle"}
-                nails={s.nails}
-                action={
-                  !locked && (
-                    <Button variant="ghost" size="icon" aria-label="Remove this saved skittle" onClick={() => saves.remove.mutate(s.id)}>
-                      <X />
-                    </Button>
-                  )
-                }
-              />
-            ))}
+          <CardContent>
+            <SkittleGrid>
+              {saved.map((s) => (
+                <SkittleHand
+                  key={s.id}
+                  title={s.name ?? STYLES[s.style as Style]?.label ?? "Skittle"}
+                  nails={s.nails}
+                  action={
+                    !locked && (
+                      <Button variant="ghost" size="icon" aria-label="Remove this saved skittle" onClick={() => saves.remove.mutate(s.id)}>
+                        <X />
+                      </Button>
+                    )
+                  }
+                />
+              ))}
+            </SkittleGrid>
           </CardContent>
         </Card>
       )}
@@ -124,7 +126,7 @@ export function IdeasView({ data }: { data: Overview }) {
                 : "No five colors match well enough. Try another style, or allow one or two to buy."}
             </p>
           )}
-          <div className="grid gap-x-8 gap-y-6 md:grid-cols-2 xl:grid-cols-3">
+          <SkittleGrid>
             {ideas.slice(0, count).map((s) => (
               <SkittleHand
                 key={s.nails.map((n) => n.ref).join()}
@@ -134,7 +136,7 @@ export function IdeasView({ data }: { data: Overview }) {
                 action={<SaveButton data={data} style={s.style} nails={s.nails} />}
               />
             ))}
-          </div>
+          </SkittleGrid>
           {ideas.length > count && (
             <Button variant="ghost" className="self-center" onClick={() => setCount(count + PAGE)}>
               Show more

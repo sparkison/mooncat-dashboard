@@ -12,6 +12,11 @@ import { cn } from "@/lib/utils"
 // thumb to pinky: how far each nail sits below the longest one
 const DROP = ["mt-6", "mt-2", "mt-0", "mt-2", "mt-5"]
 
+/** One layout for every list of skittles, so the nails are the same size throughout. */
+export function SkittleGrid({ children }: { children: ReactNode }) {
+  return <div className="grid gap-x-8 gap-y-6 md:grid-cols-2 xl:grid-cols-3">{children}</div>
+}
+
 /** Five nails, one polish each. */
 export function SkittleHand({
   title,

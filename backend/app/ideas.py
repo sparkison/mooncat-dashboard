@@ -11,7 +11,7 @@ log = logging.getLogger("mooncat-dashboard")
 INSTRUCTIONS = """You help someone enjoy their collection of Mooncat nail polishes.
 A "skittle" is a manicure with a different polish on each of the five nails of a hand, thumb to pinky.
 
-Suggest 4 skittles that differ clearly from each other, and up to 4 polishes worth buying next.
+Suggest 6 skittles that differ clearly from each other, and up to 4 polishes worth buying next.
 - Use only ids from the lists. Never put the same polish twice in a skittle.
 - {buying}
 - For things to buy, use only ids from STORE. Say what each adds: a color or finish that's missing, or a skittle it

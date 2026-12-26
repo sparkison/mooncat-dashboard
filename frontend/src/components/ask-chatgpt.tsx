@@ -5,7 +5,7 @@ import { toast } from "sonner"
 
 import { Picker } from "@/components/filters"
 import { PolishImageWithColor } from "@/components/polish-image"
-import { SaveButton, SkittleHand } from "@/components/skittle-hand"
+import { SaveButton, SkittleGrid, SkittleHand } from "@/components/skittle-hand"
 import { StoreLink } from "@/components/store-link"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -108,7 +108,7 @@ export function AskChatgpt({ data }: { data: Overview }) {
           </p>
         )}
         {hands.length > 0 && (
-          <div className="grid gap-x-8 gap-y-6 md:grid-cols-2">
+          <SkittleGrid>
             {hands.map((s) => (
               <SkittleHand
                 key={s.polishes.join()}
@@ -118,7 +118,7 @@ export function AskChatgpt({ data }: { data: Overview }) {
                 action={<SaveButton data={data} style="chatgpt" name={s.name} nails={s.nails} />}
               />
             ))}
-          </div>
+          </SkittleGrid>
         )}
         {buy.length > 0 && (
           <section className="flex flex-col gap-3">
