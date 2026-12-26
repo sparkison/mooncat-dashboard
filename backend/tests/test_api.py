@@ -41,7 +41,7 @@ def test_private_mode_hides_everything(make_client):
         if not path.startswith("/api/") or path in open_paths:
             continue
         for method in route.methods:
-            url = path.replace("{item_id}", "1").replace("{product_id}", "1").replace("{name}", "x.webp")
+            url = path.format(item_id=1, product_id=1, name="x.webp", code="12345678")
             assert client.request(method, url).status_code == 401, (method, path)
     assert client.get("/openapi.json").status_code == 404
     assert client.get("/api/health").status_code == 200
@@ -82,6 +82,10 @@ def test_catalog_upload(make_client):
     assert client.post("/api/catalog", json={"products": [raw]}).json() == {"count": 1}
     assert client.get("/api/overview").json()["shop"][0]["title"] == "Raven"
     assert client.get("/api/status").json()["store"]["last_sync"]
+    assert client.put("/api/barcodes/810065566867", json={"product_id": 1}).status_code == 200
+    assert client.get("/api/overview").json()["barcodes"] == {"00810065566867": 1}
+    assert client.put("/api/barcodes/810065566867", json={"product_id": 9}).status_code == 404
+    assert client.put("/api/barcodes/abc", json={"product_id": 1}).status_code == 422
     assert client.post("/api/catalog", json={"products": [{"nope": 1}]}).status_code == 422
     assert client.post("/api/catalog", json={"products": []}).status_code == 422
 

@@ -4,8 +4,9 @@ from pathlib import Path
 DATA_DIR = Path(os.environ.get("DATA_DIR", "./data"))
 STATIC_DIR = Path(os.environ.get("STATIC_DIR", Path(__file__).resolve().parent.parent / "static"))
 STORE_URL = os.environ.get("STORE_URL", "https://www.mooncat.com").rstrip("/")
-# Seconds between checks. Each one is about two requests to the store and four to Google Sheets.
+# Seconds between checks of the Google Sheet, and of the store
 SYNC_INTERVAL = max(300, int(os.environ.get("SYNC_INTERVAL", "3600")))
+STORE_SYNC_INTERVAL = max(3600, int(os.environ.get("STORE_SYNC_INTERVAL", "86400")))
 SHEET_URL = os.environ.get("SHEET_URL", "")
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
 # Also ask for ADMIN_PASSWORD before showing anything

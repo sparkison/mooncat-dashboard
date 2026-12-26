@@ -1,10 +1,11 @@
 """Mooncat's catalog, from the public product feed every Shopify store has (/products.json)."""
+import html
 import re
 import time
 
 import httpx
 
-from . import finishes
+from . import finishes, shades
 
 PAGE_SIZE = 250
 MAX_PAGES = 20
@@ -35,7 +36,7 @@ def fetch(client: httpx.Client, base_url: str) -> list[dict]:
         res = client.get(f"{base_url}/products.json", params={"limit": PAGE_SIZE, "page": page})
         if res.status_code == 429:
             wait = res.headers.get("retry-after", "")
-            raise StoreError("Mooncat's store asked us to slow down. Trying again shortly.",
+            raise StoreError("Mooncat's store isn't taking requests from the dashboard right now",
                              int(wait) if wait.isdigit() else 60)
         if res.status_code != 200:
             raise StoreError(f"Mooncat's store answered with status {res.status_code}")
@@ -54,6 +55,8 @@ def parse_product(p: dict, base_url: str) -> dict:
     tags = p.get("tags") or []
     variants = p["variants"]
     price = min(float(v["price"]) for v in variants)
+    colors = sorted({t[6:] for t in tags if t.startswith("color:")})
+    description = " ".join(html.unescape(re.sub(r"<[^>]+>", " ", p.get("body_html") or "")).split())
     finish_tags = " ".join(t.removeprefix("finish:") for t in tags if not t.startswith("collection:"))
     images = [i["src"] for i in p.get("images") or []]
     return {
@@ -65,7 +68,8 @@ def parse_product(p: dict, base_url: str) -> dict:
         "available": any(v["available"] for v in variants),
         "image": images[0] if images else None,
         "published_at": p.get("published_at"),
-        "colors": sorted({t[6:] for t in tags if t.startswith("color:")}),
+        "colors": colors,
+        "color": shades.from_description(description) or shades.from_tags(colors),
         "finishes": finishes.parse(finish_tags),
         "collections": sorted({name for t in tags if (name := collection_name(t))}),
         # Mooncat's own stock labels

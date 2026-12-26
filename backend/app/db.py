@@ -40,6 +40,10 @@ CREATE TABLE IF NOT EXISTS items (
   created_at INTEGER NOT NULL,
   UNIQUE (kind, sheet_key)
 );
+CREATE TABLE IF NOT EXISTS barcodes (
+  code       TEXT PRIMARY KEY,            -- GTIN, 14 digits
+  product_id INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS wishlist (
   product_id INTEGER PRIMARY KEY,
   added_at   INTEGER NOT NULL
@@ -124,6 +128,13 @@ class Database:
 
     def events(self, limit: int = 100) -> list[dict]:
         return self.query("SELECT * FROM events ORDER BY at DESC, id DESC LIMIT ?", (limit,))
+
+    # --- barcodes ------------------------------------------------------------------
+    def barcodes(self) -> dict[str, int]:
+        return {r["code"]: r["product_id"] for r in self.query("SELECT * FROM barcodes")}
+
+    def remember_barcode(self, code: str, product_id: int) -> None:
+        self.execute("INSERT OR REPLACE INTO barcodes VALUES (?, ?)", (code, product_id))
 
     # --- wishlist ------------------------------------------------------------------
     def wishlist(self) -> set[int]:

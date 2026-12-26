@@ -10,6 +10,7 @@ from .db import Database
 from .items import Items
 
 log = logging.getLogger("mooncat-dashboard")
+STALE_AFTER = 14 * 86400
 HEADERS = {"User-Agent": "collection-tracker/1.0"}
 
 
@@ -18,7 +19,6 @@ class Sync:
         self.db = db
         self.errors: dict[str, str | None] = {"store": None, "sheet": None}
         self._lock = asyncio.Lock()
-        self._store_failures = 0
         self._store_blocked_until = 0.0
 
     @property
@@ -27,10 +27,13 @@ class Sync:
         return config.SHEET_URL if saved is None else saved  # "" means disconnected on purpose
 
     def status(self) -> dict:
-        return {
+        result = {
             source: {"last_sync": self.db.get_setting(f"{source}_synced_at"), "error": self.errors[source]}
             for source in self.errors
-        } | {"syncing": self._lock.locked(), "sheet_connected": bool(self.sheet_url)}
+        }
+        # a missed store check is routine; a catalog this old is worth mentioning
+        old = time.time() - (result["store"]["last_sync"] or 0) > STALE_AFTER
+        return result | {"catalog_stale": old, "syncing": self._lock.locked(), "sheet_connected": bool(self.sheet_url)}
 
     async def run(self) -> None:
         """Checks every minute what's due, so restarts don't cause extra requests."""
@@ -41,10 +44,8 @@ class Sync:
             await asyncio.sleep(60)
 
     def _due(self, source: str) -> bool:
-        last = self.db.get_setting(f"{source}_attempted_at", 0)
-        if source == "store" and self._store_failures:
-            return time.time() >= self._store_blocked_until
-        return time.time() - last >= config.SYNC_INTERVAL
+        interval = config.STORE_SYNC_INTERVAL if source == "store" else config.SYNC_INTERVAL
+        return time.time() - self.db.get_setting(f"{source}_attempted_at", 0) >= interval
 
     async def sync(self, sources: list[str] | None = None) -> None:
         jobs = {"store": self._sync_store, "sheet": self._sync_sheet}
@@ -63,7 +64,7 @@ class Sync:
         except (store.StoreError, sheet.SheetError) as e:
             self.errors[source] = str(e)
             if source == "store":
-                self._back_off(getattr(e, "retry_after", None))
+                self._store_blocked_until = time.time() + (getattr(e, "retry_after", None) or 60)
         except httpx.HTTPError as e:
             self.errors[source] = f"Couldn't connect ({type(e).__name__})"
         except Exception:
@@ -72,15 +73,8 @@ class Sync:
         if self.errors[source]:
             log.warning("%s sync: %s", source, self.errors[source])
 
-    def _back_off(self, retry_after: int | None) -> None:
-        """Waits at least as long as the store asked, doubling each time, up to the normal interval."""
-        wait = max(retry_after or 60, 60) * 2**self._store_failures
-        self._store_failures = min(self._store_failures + 1, 10)
-        self._store_blocked_until = time.time() + min(wait, max(config.SYNC_INTERVAL, retry_after or 0))
-
     def _sync_store(self, client: httpx.Client) -> bool:
         self.save_catalog(store.fetch(client, config.STORE_URL))
-        self._store_failures = 0
         return True
 
     def save_catalog(self, products: list[dict]) -> None:

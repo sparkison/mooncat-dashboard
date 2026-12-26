@@ -3,6 +3,7 @@ import { useMemo, useState } from "react"
 
 import { PolishImage } from "@/components/polish-image"
 import { Stat } from "@/components/stat"
+import { StoreLink } from "@/components/store-link"
 import { StockBadge } from "@/components/stock-badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -76,8 +77,10 @@ export function DashboardView({ data, onNavigate }: { data: Overview; onNavigate
           <ul className="grid grid-cols-4 gap-3 sm:grid-cols-6 lg:grid-cols-12">
             {recent.map((p) => (
               <li key={p.id} className="flex min-w-0 flex-col items-center gap-1.5 text-center">
-                <PolishImage swatch={p.swatch} photo={p.product?.image} className="w-full max-w-24" />
-                <span className="line-clamp-2 text-xs">{p.name}</span>
+                <StoreLink url={p.product?.url} className="flex w-full flex-col items-center gap-1.5">
+                  <PolishImage swatch={p.swatch} photo={p.product?.image} className="w-full max-w-24" />
+                  <span className="line-clamp-2 text-xs">{p.name}</span>
+                </StoreLink>
               </li>
             ))}
           </ul>

@@ -1,4 +1,4 @@
-import { Check, Plus } from "lucide-react"
+import { Check, ExternalLink, Plus } from "lucide-react"
 import { useMemo, useState } from "react"
 
 import { Picker, SearchBox } from "@/components/filters"
@@ -89,10 +89,12 @@ export function ShopView({ data }: { data: Overview }) {
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 2xl:grid-cols-6">
         {visible.map((p) => (
           <li key={p.id} className="flex flex-col overflow-hidden rounded-xl border bg-card text-sm">
-            <PolishImage photo={p.image} className="w-full rounded-none" />
+            <a href={p.url} target="_blank" rel="noreferrer" tabIndex={-1} aria-hidden>
+              <PolishImage photo={p.image} className="w-full rounded-none" />
+            </a>
             <div className="flex flex-1 flex-col gap-1 p-3">
               <a href={p.url} target="_blank" rel="noreferrer" className="font-medium hover:underline">
-                {p.title}
+                {p.title} <ExternalLink className="inline size-3 text-muted-foreground" />
               </a>
               <span className="text-xs text-muted-foreground">
                 {[p.finishes.join(", "), p.collections[0]].filter(Boolean).join(" · ")}

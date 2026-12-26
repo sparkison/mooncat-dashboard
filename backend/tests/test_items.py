@@ -73,3 +73,15 @@ def test_rows_deleted_from_the_sheet(items):
     items.sync(sheet(row("Raven")))
     # untouched rows go; the one rated here is kept as a dashboard item
     assert sorted(names(items)) == ["Mutiny", "Raven"]
+
+
+def test_item_added_by_hand_then_to_the_sheet_is_one_item(items):
+    mine = items.add("polishes", {"name": "Raven", "type": "", "price": 16.0, "discount": 0.0, "rating": 5})
+    items.sync(sheet(row("Raven", price=16.0, discount=3.2)))
+    items.sync(sheet(row("Raven", price=16.0, discount=3.2)))
+    [raven] = items.all("polishes")
+    assert raven["id"] == mine and raven["from_sheet"]
+    assert (raven["type"], raven["total"], raven["rating"]) == ("Magnetic", 12.8, 5)
+    # a second row in the sheet is a second bottle
+    items.sync(sheet(row("Raven"), row("Raven")))
+    assert names(items) == ["Raven", "Raven"]

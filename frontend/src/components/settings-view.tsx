@@ -39,7 +39,9 @@ export function SettingsView({ data }: { data?: Overview }) {
       <Card>
         <CardHeader>
           <CardTitle>Updates</CardTitle>
-          <CardDescription>Both are checked every hour. The refresh button at the top checks now.</CardDescription>
+          <CardDescription>
+            The sheet is checked every hour and the store once a day. The refresh button at the top checks both now.
+          </CardDescription>
           {required && !locked && (
             <CardAction>
               <Button variant="outline" size="sm" onClick={() => lock.mutate()}>
@@ -50,7 +52,7 @@ export function SettingsView({ data }: { data?: Overview }) {
         </CardHeader>
         <CardContent className="flex flex-col gap-2">
           <SourceRow label="Google Sheet" source={status?.sheet} />
-          <SourceRow label="Mooncat store" source={status?.store} />
+          <SourceRow label="Mooncat store" source={status?.store} calm={!status?.catalog_stale} />
         </CardContent>
       </Card>
       {!locked && <CatalogCard />}
@@ -79,12 +81,12 @@ export function SettingsView({ data }: { data?: Overview }) {
   )
 }
 
-function SourceRow({ label, source }: { label: string; source?: SourceStatus }) {
+function SourceRow({ label, source, calm }: { label: string; source?: SourceStatus; calm?: boolean }) {
   return (
     <div className="flex flex-wrap justify-between gap-x-3">
       <span className="font-medium">{label}</span>
       <span className="text-muted-foreground">Updated {formatRelative(source?.last_sync)}</span>
-      {source?.error && <span className="w-full text-destructive">{source.error}</span>}
+      {source?.error && <span className={calm ? "w-full text-xs text-muted-foreground" : "w-full text-destructive"}>{source.error}</span>}
     </div>
   )
 }

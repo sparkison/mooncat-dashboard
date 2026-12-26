@@ -81,11 +81,23 @@ class Items:
                 }
                 gone = {k: r for k, r in known.items() if k not in incoming}
                 gone_at = {(json.loads(r["base"]).get("tab"), r["position"]): k for k, r in gone.items()}
+                by_hand = {
+                    slug(json.loads(r["base"])["name"]): dict(r)
+                    for r in conn.execute(
+                        "SELECT * FROM items WHERE kind = ? AND sheet_key IS NULL AND hidden = 0", (kind,)
+                    )
+                }
                 for key, (position, fields) in incoming.items():
                     row = known.get(key)
                     if not row:  # a new name on the same row is the same item, respelled
                         old_key = gone_at.pop((fields.get("tab"), position), None)
                         row = gone.pop(old_key) if old_key else None
+                    if not row and (row := by_hand.pop(slug(fields["name"]), None)):
+                        # added here first and to the sheet later: one item, keeping what was entered here
+                        conn.execute(
+                            "UPDATE items SET edits = ? WHERE id = ?",
+                            (json.dumps(_differences(json.loads(row["base"]), fields)), row["id"]),
+                        )
                     if row:
                         conn.execute(
                             "UPDATE items SET sheet_key = ?, position = ?, base = ? WHERE id = ?",
@@ -105,6 +117,16 @@ class Items:
                             "UPDATE items SET sheet_key = NULL, base = ?, edits = '{}' WHERE id = ?",
                             (json.dumps(merged), row["id"]),
                         )
+
+
+def _differences(entered: dict, fields: dict) -> dict:
+    """What was filled in by hand and differs from the sheet; anything left blank follows the sheet."""
+    edits = {
+        k: v for k, v in entered.items()
+        if k not in ("total", "tab") and v != DEFAULTS.get(k) and v != fields.get(k)
+    }
+    edits.pop("name", None)  # same name, give or take punctuation
+    return _with_total(edits, fields)
 
 
 def _with_total(fields: dict, current: dict) -> dict:

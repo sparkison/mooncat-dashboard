@@ -17,6 +17,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { UnlockForm } from "@/components/unlock-form"
 import { useAuth, useOverview, useStatus } from "@/hooks/use-data"
 import { api } from "@/lib/api"
+import { formatRelative } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 const TABS = [
@@ -78,7 +79,8 @@ function Shell() {
   const { data, error } = useOverview()
   const { data: status } = useStatus()
   const { resolvedTheme, setTheme } = useTheme()
-  const problem = status?.store.error ?? status?.sheet.error
+  // a missed store check is routine; only an old catalog deserves the warning
+  const problem = status?.sheet.error ?? (status?.catalog_stale ? "Mooncat’s catalog hasn’t updated in over two weeks" : null)
 
   return (
     <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)} className="min-h-svh gap-0">
@@ -173,8 +175,9 @@ function RefreshButton({ syncing }: { syncing: boolean }) {
     mutationFn: api.refresh,
     onSuccess: (r) => {
       qc.invalidateQueries()
-      const error = r.store.error ?? r.sheet.error
-      if (error) toast.error(error)
+      if (r.sheet.error) toast.error(r.sheet.error)
+      else if (r.refreshed && r.store.error)
+        toast.info(`The sheet is up to date. Mooncat isn’t answering, so its catalog is from ${formatRelative(r.store.last_sync)}.`)
       else if (r.refreshed) toast.success("Up to date")
       else toast.info(`Just refreshed. Try again in ${r.retry_in} s.`)
     },

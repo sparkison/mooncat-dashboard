@@ -9,12 +9,6 @@ from pathlib import Path
 from . import finishes
 
 MIN_COLLECTION = 3
-# Stand-ins for the store's color tags, for polishes without a swatch
-TAG_COLORS = {
-    "red": "#c62828", "orange": "#ef6c00", "yellow": "#f2c230", "green": "#2e8b57", "blue": "#2f6fd0",
-    "purple": "#7b3fb5", "pink": "#e667a8", "brown": "#7a4a2b", "gold": "#c9a227", "silver": "#c0c0c0",
-    "gray": "#808080", "white": "#f5f5f5", "black": "#111111",
-}
 
 
 def slug(name: str) -> str:
@@ -54,9 +48,8 @@ def swatch_colors(folder: Path) -> dict[str, str]:
 
 
 def _color(row: dict, product: dict | None, sampled: dict[str, str]) -> str | None:
-    """Picked by hand, else sampled from the swatch, else the store's color tag."""
-    tags = [TAG_COLORS[c] for c in product["colors"] if c in TAG_COLORS] if product else []
-    return row.get("color") or sampled.get(slug(row["name"])) or next(iter(tags), None)
+    """Picked by hand, else sampled from the swatch, else what the store calls it."""
+    return row.get("color") or sampled.get(slug(row["name"])) or (product or {}).get("color")
 
 
 def owned(items: list[dict], products: list[dict], swatches: Path) -> list[dict]:

@@ -3,10 +3,11 @@
 A self-hosted dashboard for a [Mooncat](https://www.mooncat.com) nail polish collection. It combines a Google Sheet of purchases with Mooncat's live catalog. A personal project, not affiliated with Mooncat.
 
 - **Dashboard:** what was spent, saved and received free, favorite finishes, progress through each Mooncat set, and what's worth a look in the store.
-- **Collection:** every polish with its swatch, finish, rating and price. Search, filter by finish, rating, freebies or retired shades, and sort by rainbow.
+- **Collection:** every polish with its swatch, finish, rating and price. Search, filter by finish, rating, freebies or retired shades, and sort by rainbow, optionally with the missing polishes shown in between.
 - **Shop:** Mooncat's catalog marked with what's owned, a wishlist, and "last chance" shades that won't be restocked.
 - **Stamping:** stamping polishes and Maniology plates.
 - **Edit anything:** add, change, rate and remove items in the dashboard, with or without a Google Sheet. Add a polish straight from the shop.
+- **Scan boxes:** point the camera at the back of a box, or take a photo of several. A new barcode is matched by reading the name printed above it, then remembered. All of it runs in the browser. (Live camera needs HTTPS or localhost; on plain `http://` it takes a photo instead.)
 
 ## Running it
 
@@ -22,7 +23,8 @@ Open `http://<your-server>:8010`. The sheet can also be connected on the Setting
 | `SHEET_URL` | *(none)* | Google Sheet link, shared as "anyone with the link can view" |
 | `ADMIN_PASSWORD` | *(none)* | Password for making changes. Viewing stays open. Unlocking lasts 30 days per browser. |
 | `PRIVATE` | `false` | Set to `true` to lock the whole dashboard behind `ADMIN_PASSWORD`, viewing included. It won't start without a password. |
-| `SYNC_INTERVAL` | `3600` | Seconds between checks of the store and the sheet (at least 300) |
+| `SYNC_INTERVAL` | `3600` | Seconds between checks of the sheet (at least 300) |
+| `STORE_SYNC_INTERVAL` | `86400` | Seconds between checks of the store (at least 3600) |
 | `PORT` | `8010` | Web port inside the container |
 | `DATA_DIR` | `/data` | SQLite database and swatches |
 
@@ -35,6 +37,7 @@ The sheet is optional and only ever read. Where it and the dashboard differ, the
 - **Edited here:** only the changed fields stop following the sheet. "Use the sheet's values" undoes that.
 - **Removed here:** stays removed. Restore it from Settings.
 - **Deleted from the sheet:** goes from the dashboard too, unless it was edited here.
+- **Added here and later to the sheet:** treated as one item, matched by name.
 - **Renamed in the sheet:** stays the same item, as long as it's on the same row.
 
 Tabs are recognised by their headers, so a "2027" tab laid out like "2026" is picked up by itself:
@@ -57,7 +60,7 @@ backend/.venv/bin/python tools/import_swatches.py "<sheet link>"   # downloads t
 
 ## The store
 
-Mooncat runs on Shopify, which publishes the catalog as JSON at `/products.json`. A check is two requests. If the store asks to slow down, the app waits as long as it's told to.
+Mooncat runs on Shopify, which publishes the catalog as JSON at `/products.json`. A check is two requests. If the store asks to slow down, the app leaves it alone until the next day's check. A warning only shows once the catalog is two weeks old.
 
 **Known issue:** Mooncat's host currently answers this app's requests with "429 too many requests", even the first one. The last catalog stays in use, and Settings lets you update it with files saved from a browser.
 

@@ -10,3 +10,4 @@ data
 tools
 backend/tests
 .env
+frontend/public/ocr

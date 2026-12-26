@@ -1,6 +1,6 @@
 import httpx
 import pytest
-from app import collection, finishes, sheet, store
+from app import collection, finishes, shades, sheet, store
 from app.db import Database
 from app.sync import Sync
 
@@ -94,7 +94,7 @@ def test_color_prefers_hand_picked_then_swatch_then_tag(tmp_path):
     def color(row):
         return collection.owned([row], products, tmp_path)[0]["color"]
 
-    assert color(raven) == collection.TAG_COLORS["blue"]
+    assert color(raven) == shades.COLORS["blue"]
     (tmp_path / "colors.json").write_text('{"raven": "#101020"}')
     assert color(raven) == "#101020"
     assert color({**raven, "color": "#ff0000"}) == "#ff0000"
@@ -108,6 +108,17 @@ def test_picked_stamping_color_replaces_the_swatch(tmp_path):
     )
     assert (auto["swatch"], auto["color"]) == ("/api/swatches/pewter.webp", "#c0c0c0")
     assert (picked["swatch"], picked["color"]) == (None, "#ff0000")
+
+
+@pytest.mark.parametrize(("text", "color"), [
+    ("BLOODHOUND is a deep cranberry red lacquer. From the SUNDOG SET.", "red"),
+    ("MARTIAN FROST is a reddish pink lacquer jam-packed with iridescent icy blue flakies.", "pink"),
+    ("THE FIREBIRD is a black to deep plum thermal lacquer filled with orange shimmer", "black"),
+    ("a duochrome lacquer with glitter that shifts between shades of deep teal and turquoise.", "teal"),
+    ("filled with silver micro holographic glitter", None),
+])
+def test_color_from_description(text, color):
+    assert shades.from_description(text) == (shades.COLORS[color] if color else None)
 
 
 def test_events_only_after_first_sync(tmp_path):

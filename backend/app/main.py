@@ -6,7 +6,7 @@ import time
 from contextlib import asynccontextmanager, suppress
 from typing import Annotated, Literal
 
-from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi import Depends, FastAPI, HTTPException, Path, Request, Response
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, StringConstraints
@@ -78,6 +78,7 @@ def overview():
         "removed": [i for kind in KINDS for i in items.all(kind, hidden=True)],
         "shop": shop,
         "events": db.events(),
+        "barcodes": db.barcodes(),
     }
 
 
@@ -149,6 +150,19 @@ def restore_item(item_id: ItemId):
 @app.post("/api/items/{item_id}/reset", dependencies=ADMIN)
 def reset_item(item_id: ItemId):
     items.reset(item_id)
+    return {"ok": True}
+
+
+class BarcodeIn(BaseModel):
+    product_id: int
+
+
+@app.put("/api/barcodes/{code}", dependencies=ADMIN)
+def remember_barcode(code: Annotated[str, Path(pattern=r"^\d{8,14}$")], body: BarcodeIn):
+    """Mooncat's feed has no barcodes, so each one is learned the first time it's scanned."""
+    if not db.query("SELECT 1 FROM products WHERE id = ?", (body.product_id,)):
+        raise HTTPException(404, "No such product")
+    db.remember_barcode(code.zfill(14), body.product_id)
     return {"ok": True}
 
 

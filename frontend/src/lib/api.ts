@@ -9,6 +9,8 @@ export type Product = {
   image: string | null
   published_at: string | null
   colors: string[]
+  /** "#rrggbb", from the store's description or tags */
+  color: string | null
   finishes: string[]
   collections: string[]
   retired: boolean
@@ -89,10 +91,12 @@ export type Overview = {
   removed: Item[]
   shop: ShopProduct[]
   events: StoreEvent[]
+  /** 14-digit barcode -> product id, learned by scanning */
+  barcodes: Record<string, number>
 }
 
 export type SourceStatus = { last_sync: number | null; error: string | null }
-export type Status = { store: SourceStatus; sheet: SourceStatus; syncing: boolean; sheet_connected: boolean }
+export type Status = { store: SourceStatus; sheet: SourceStatus; catalog_stale: boolean; syncing: boolean; sheet_connected: boolean }
 export type AuthStatus = { required: boolean; authenticated: boolean; private: boolean }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -125,6 +129,8 @@ export const api = {
   resetItem: (id: number) => request(`/api/items/${id}/reset`, { method: "POST" }),
   uploadCatalog: (products: unknown[]) =>
     request<{ count: number }>("/api/catalog", { method: "POST", body: json({ products }) }),
+  rememberBarcode: (code: string, product_id: number) =>
+    request(`/api/barcodes/${code}`, { method: "PUT", body: json({ product_id }) }),
   setWish: (id: number, wished: boolean) =>
     request(`/api/wishlist/${id}`, { method: "PUT", body: json({ wished }) }),
   sheet: () => request<{ url: string }>("/api/sheet"),
