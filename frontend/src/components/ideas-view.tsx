@@ -1,20 +1,19 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { Bookmark, Shuffle, X } from "lucide-react"
-import { type ReactNode, useMemo, useState } from "react"
-import { toast } from "sonner"
+import { Shuffle, X } from "lucide-react"
+import { useMemo, useState } from "react"
 
+import { AskChatgpt } from "@/components/ask-chatgpt"
 import { Picker } from "@/components/filters"
 import { PolishImageWithColor } from "@/components/polish-image"
+import { SaveButton, SkittleHand } from "@/components/skittle-hand"
 import { StoreLink } from "@/components/store-link"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { WishButton } from "@/components/wish-button"
-import { useAuth } from "@/hooks/use-data"
-import { api, type Overview } from "@/lib/api"
-import { formatMoney, sized } from "@/lib/format"
-import { allNails, type Nail, nails, newColors, type Style, STYLES, suggest } from "@/lib/skittles"
-import { cn } from "@/lib/utils"
+import { useAuth, useSkittles } from "@/hooks/use-data"
+import type { Overview } from "@/lib/api"
+import { formatMoney } from "@/lib/format"
+import { allNails, byRef, nails, newColors, type Style, STYLES, suggest } from "@/lib/skittles"
 
 const PAGE = 6
 const STYLE_OPTIONS = [
@@ -55,10 +54,9 @@ export function IdeasView({ data }: { data: Overview }) {
   const fresh = useMemo(() => newColors(available, PAGE), [available])
 
   const saved = data.skittles.flatMap((s) => {
-    const five = s.polishes.map((ref) => everything.find((n) => n.ref === ref))
-    return five.every((n) => !!n) ? [{ id: s.id, style: s.style as Style, nails: five }] : [] // one was removed
+    const five = byRef(everything, s.polishes)
+    return five ? [{ ...s, nails: five }] : []
   })
-  const savedAs = (five: Nail[]) => data.skittles.find((s) => s.polishes.join() === five.map((n) => n.ref).join())
   const restart = <T,>(set: (v: T) => void) => (v: T) => {
     set(v)
     setCount(PAGE)
@@ -75,7 +73,7 @@ export function IdeasView({ data }: { data: Overview }) {
             {saved.map((s) => (
               <SkittleHand
                 key={s.id}
-                style={s.style}
+                title={s.name ?? STYLES[s.style as Style]?.label ?? "Skittle"}
                 nails={s.nails}
                 action={
                   !locked && (
@@ -89,6 +87,8 @@ export function IdeasView({ data }: { data: Overview }) {
           </CardContent>
         </Card>
       )}
+
+      <AskChatgpt data={data} />
 
       <Card>
         <CardHeader>
@@ -125,31 +125,15 @@ export function IdeasView({ data }: { data: Overview }) {
             </p>
           )}
           <div className="grid gap-x-8 gap-y-6 md:grid-cols-2 xl:grid-cols-3">
-            {ideas.slice(0, count).map((s) => {
-              const existing = savedAs(s.nails)
-              const refs = s.nails.map((n) => n.ref)
-              return (
-                <SkittleHand
-                  key={refs.join()}
-                  style={s.style}
-                  nails={s.nails}
-                  action={
-                    !locked && (
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-pressed={!!existing}
-                        aria-label={existing ? "Remove from saved" : "Save this skittle"}
-                        title={existing ? "Saved" : "Save"}
-                        onClick={() => (existing ? saves.remove.mutate(existing.id) : saves.save.mutate({ style: s.style, refs }))}
-                      >
-                        <Bookmark className={cn(existing && "fill-primary text-primary")} />
-                      </Button>
-                    )
-                  }
-                />
-              )
-            })}
+            {ideas.slice(0, count).map((s) => (
+              <SkittleHand
+                key={s.nails.map((n) => n.ref).join()}
+                title={STYLES[s.style].label}
+                about={STYLES[s.style].about}
+                nails={s.nails}
+                action={<SaveButton data={data} style={s.style} nails={s.nails} />}
+              />
+            ))}
           </div>
           {ideas.length > count && (
             <Button variant="ghost" className="self-center" onClick={() => setCount(count + PAGE)}>
@@ -187,60 +171,4 @@ export function IdeasView({ data }: { data: Overview }) {
       )}
     </div>
   )
-}
-
-// thumb to pinky: how far each nail sits below the longest one
-const DROP = ["mt-6", "mt-2", "mt-0", "mt-2", "mt-5"]
-
-function SkittleHand({ style, nails: five, action }: { style: Style; nails: Nail[]; action: ReactNode }) {
-  const toBuy = five.filter((n) => !n.owned)
-  return (
-    <section className="flex min-w-0 flex-col gap-2">
-      <div className="flex min-h-8 items-center justify-between gap-2">
-        <h3>
-          <span className="font-medium">{STYLES[style].label}</span>{" "}
-          <span className="text-xs text-muted-foreground">
-            {toBuy.length ? `${formatMoney(toBuy.reduce((sum, n) => sum + (n.price ?? 0), 0))} to buy` : STYLES[style].about}
-          </span>
-        </h3>
-        {action}
-      </div>
-      <ul className="grid grid-cols-5 gap-2">
-        {five.map((n, i) => (
-          <li key={n.ref} className={cn("flex min-w-0 flex-col items-center gap-1.5 text-center text-[11px] leading-tight", DROP[i])}>
-            <StoreLink url={n.url} className="flex w-full flex-col items-center gap-1.5">
-              <NailShape nail={n} />
-              <span className="line-clamp-3 break-words">{n.name}</span>
-            </StoreLink>
-            {!n.owned && <span className="text-muted-foreground tabular-nums">{formatMoney(n.price ?? 0)}</span>}
-          </li>
-        ))}
-      </ul>
-    </section>
-  )
-}
-
-/** The nail photo from the sheet, or the plain color with a dashed outline for a polish that isn't owned. */
-function NailShape({ nail: n }: { nail: Nail }) {
-  const photo = n.swatch ?? (n.owned && n.photo ? sized(n.photo, 360) : null)
-  const shape = "aspect-[3/4] w-full rounded-[50%_50%_28%_28%/40%_40%_18%_18%] object-cover"
-  if (photo) return <img src={photo} alt="" loading="lazy" className={shape} />
-  return (
-    <span
-      className={cn(shape, "block", !n.owned && "outline-2 outline-offset-2 outline-primary outline-dashed")}
-      style={{ backgroundColor: n.color ?? undefined }}
-    />
-  )
-}
-
-function useSkittles() {
-  const qc = useQueryClient()
-  const options = {
-    onError: (e: Error) => toast.error(e.message),
-    onSettled: () => qc.invalidateQueries({ queryKey: ["overview"] }),
-  }
-  return {
-    save: useMutation({ mutationFn: (s: { style: Style; refs: string[] }) => api.saveSkittle(s.style, s.refs), ...options }),
-    remove: useMutation({ mutationFn: (id: number) => api.removeSkittle(id), ...options }),
-  }
 }

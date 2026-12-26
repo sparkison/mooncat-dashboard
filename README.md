@@ -4,7 +4,7 @@ A self-hosted dashboard for a [Mooncat](https://www.mooncat.com) nail polish col
 
 - **Dashboard:** what was spent, saved and received free, favorite finishes, progress through each Mooncat set, and what's worth a look in the store.
 - **Collection:** every polish with its swatch, finish, rating and price. Search, filter by finish, rating, freebies or retired shades, and sort by rainbow, optionally with the missing polishes shown in between.
-- **Ideas:** skittle manicures (a different polish on each nail) matched by color from what's owned, optionally with one or two to buy, plus in-stock colors the collection doesn't have. Good ones can be saved. It's color math in the browser, not AI.
+- **Ideas:** skittle manicures (a different polish on each nail) matched by color from what's owned, optionally with one or two to buy, plus in-stock colors the collection doesn't have. Good ones can be saved. That part is color math in the browser. Optionally, ChatGPT makes suggestions too (see below).
 - **Shop:** Mooncat's catalog marked with what's owned, a wishlist, and "last chance" shades that won't be restocked.
 - **Stamping:** stamping polishes and Maniology plates.
 - **Edit anything:** add, change, rate and remove items in the dashboard, with or without a Google Sheet. Add a polish straight from the shop.
@@ -58,6 +58,18 @@ Names are matched to the store, allowing for small spelling differences. Setting
 ```bash
 backend/.venv/bin/python tools/import_swatches.py "<sheet link>"   # downloads the whole sheet, about 170 MB
 ```
+
+## ChatGPT
+
+Optional. On the Ideas tab, ChatGPT can suggest skittles and polishes to buy, using a ChatGPT plan instead of an API key. It uses OpenAI's [Sign in with ChatGPT for open-source apps](https://developers.openai.com/siwc/token-sharing-open-source), which is a preview and may change.
+
+1. Set `ADMIN_PASSWORD`. Without one, anybody on the network could spend the plan's allowance, so it stays off.
+2. In Settings, choose **Continue with ChatGPT**, sign in, and allow plan usage.
+3. The browser ends on a `127.0.0.1` page that can't load. That's expected: copy its address and paste it into Settings.
+
+**What's sent:** names, colors, finishes and star ratings of owned polishes, what's in stock at Mooncat, and the request. Not prices paid. Suggestions that aren't real, owned or in stock are dropped, and the last answer is kept.
+
+**The sign-in** is stored in `data/chatgpt.json`, readable only by the app's user. Keep it private, backups included. Disconnect in Settings, or in ChatGPT under Settings > Security and login. Usage limits are under [Settings > Usage](https://chatgpt.com/settings/usage).
 
 ## The store
 

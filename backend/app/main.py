@@ -14,7 +14,9 @@ from pydantic import BaseModel, Field, StringConstraints
 from . import collection, config, store
 from . import sheet as sheets
 from .auth import COOKIE, MAX_AGE, Auth
+from .chatgpt import ChatGPT, ChatGPTError
 from .db import Database
+from .ideas import Ideas, describe
 from .items import KINDS, Items
 from .sync import Sync
 
@@ -28,15 +30,26 @@ sync = Sync(db)
 SWATCHES = config.DATA_DIR / "swatches"
 ADMIN = [Depends(auth.require)]
 items = Items(db)
+chatgpt = ChatGPT(config.DATA_DIR)
+ideas = Ideas(db, chatgpt)
 # What a locked-out browser may still ask for when PRIVATE is on: logging in, and the health check
 PUBLIC_API = {"/api/auth", "/api/auth/login", "/api/auth/logout", "/api/health"}
 REFRESH_COOLDOWN = 30
 _last_refresh = -math.inf
 
 
+async def renew_chatgpt():
+    while True:
+        try:
+            await asyncio.to_thread(chatgpt.keep_fresh)
+        except ChatGPTError as e:
+            log.warning("ChatGPT: %s", e)
+        await asyncio.sleep(86400)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    tasks = [asyncio.create_task(sync.run()), asyncio.create_task(sync.read_pages())]
+    tasks = [asyncio.create_task(job) for job in (sync.run(), sync.read_pages(), renew_chatgpt())]
     yield
     for task in tasks:
         task.cancel()
@@ -85,6 +98,7 @@ def overview():
         "events": db.events(),
         "barcodes": db.barcodes(),
         "skittles": db.skittles(),
+        "ideas": ideas.latest(),
     }
 
 
@@ -184,21 +198,92 @@ def set_wish(product_id: int, body: WishIn):
     return {"ok": True}
 
 
+Hand = Annotated[
+    list[Annotated[str, Field(pattern=r"^(item|product):\d{1,18}$")]], Field(min_length=5, max_length=5)
+]
+
+
 class SkittleIn(BaseModel):
-    style: Literal["fade", "neighbors", "opposites", "accent", "rainbow"]
-    polishes: Annotated[
-        list[Annotated[str, Field(pattern=r"^(item|product):\d{1,18}$")]], Field(min_length=5, max_length=5)
-    ]
+    style: Literal["fade", "neighbors", "opposites", "accent", "rainbow", "chatgpt"]
+    name: Annotated[Text, Field(min_length=1, max_length=80)] | None = None
+    polishes: Hand
 
 
 @app.post("/api/skittles", dependencies=ADMIN)
 def save_skittle(body: SkittleIn):
-    return {"id": db.save_skittle(body.style, body.polishes)}
+    return {"id": db.save_skittle(body.style, body.polishes, body.name)}
 
 
 @app.delete("/api/skittles/{skittle_id}", dependencies=ADMIN)
 def remove_skittle(skittle_id: int):
     db.remove_skittle(skittle_id)
+    return {"ok": True}
+
+
+# --- ideas from ChatGPT ----------------------------------------------------------------
+def plan_guard(request: Request) -> None:
+    """The saved sign-in can spend the plan's allowance, so this is never open to the whole network."""
+    if not auth.required:
+        raise HTTPException(403, "Set ADMIN_PASSWORD to use ChatGPT.")
+    auth.require(request)
+
+
+PLAN = [Depends(plan_guard)]
+
+
+@app.get("/api/chatgpt")
+def chatgpt_status(request: Request):
+    allowed = auth.required and auth.authenticated(request)
+    return {
+        "needs_password": not auth.required,
+        "connected": chatgpt.connected,
+        "email": chatgpt.email if allowed else None,
+        "running": ideas.running,
+        "error": ideas.error if allowed else None,
+    }
+
+
+class ConnectIn(BaseModel):
+    other_account: bool = False
+
+
+@app.post("/api/chatgpt/connect", dependencies=PLAN)
+def chatgpt_connect(body: ConnectIn):
+    return {"url": chatgpt.start(body.other_account)}
+
+
+class FinishIn(BaseModel):
+    address: Annotated[str, StringConstraints(strip_whitespace=True, max_length=8000)]
+
+
+@app.post("/api/chatgpt/finish", dependencies=PLAN)
+def chatgpt_finish(body: FinishIn):
+    try:
+        chatgpt.finish(body.address)
+    except ChatGPTError as e:
+        raise HTTPException(422, str(e)) from e
+    return {"ok": True}
+
+
+@app.delete("/api/chatgpt", dependencies=PLAN)
+def chatgpt_disconnect():
+    return {"confirmed": chatgpt.disconnect()}
+
+
+class AskIn(BaseModel):
+    request: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] = ""
+    buying: bool = False
+    starters: Annotated[list[Hand], Field(max_length=12)] = []
+
+
+@app.post("/api/chatgpt/ask", dependencies=PLAN, status_code=202)
+def chatgpt_ask(body: AskIn):
+    if not chatgpt.connected:
+        raise HTTPException(409, "Connect ChatGPT in Settings first.")
+    data = overview()
+    question = describe(data["polishes"], data["shop"], body.request, body.starters)
+    if not ideas.start(question, body.request, body.buying):
+        raise HTTPException(409, "ChatGPT is still working on the last request.")
     return {"ok": True}
 
 

@@ -124,6 +124,12 @@ export function allNails(data: Overview): (Nail & { buyable: boolean })[] {
   return [...owned, ...store]
 }
 
+/** A saved or suggested hand; null if a polish in it has since been removed. */
+export function byRef(all: Nail[], refs: string[]): Nail[] | null {
+  const five = refs.flatMap((ref) => all.find((n) => n.ref === ref) ?? [])
+  return five.length === refs.length ? five : null
+}
+
 /** What ideas can use: what's owned, and what's in stock. */
 export const nails = (data: Overview): Nail[] => allNails(data).filter((n) => n.ref.startsWith("item:") || n.buyable)
 

@@ -3,6 +3,7 @@ import { ExternalLink, FileUp, Loader2, Lock } from "lucide-react"
 import { useRef, useState } from "react"
 import { toast } from "sonner"
 
+import { ChatgptCard } from "@/components/chatgpt-card"
 import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -61,6 +62,7 @@ export function SettingsView({ data }: { data?: Overview }) {
           </div>
         </CardContent>
       </Card>
+      {!locked && <ChatgptCard />}
       {!locked && <CatalogCard />}
       {!locked && !!data?.removed.length && <RemovedCard removed={data.removed} />}
       {!!data?.checks.length && (

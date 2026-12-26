@@ -53,6 +53,7 @@ CREATE TABLE IF NOT EXISTS skittles (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
   style      TEXT NOT NULL,
   polishes   TEXT NOT NULL UNIQUE,        -- JSON: thumb to pinky, "item:<id>" or "product:<id>"
+  name       TEXT,                        -- from ChatGPT
   created_at INTEGER NOT NULL
 );
 CREATE TABLE IF NOT EXISTS wishlist (
@@ -71,6 +72,8 @@ class Database:
         with self._lock:
             self._conn.execute("PRAGMA journal_mode=WAL")
             self._conn.executescript(SCHEMA)
+            if "name" not in {r["name"] for r in self._conn.execute("PRAGMA table_info(skittles)")}:
+                self._conn.execute("ALTER TABLE skittles ADD COLUMN name TEXT")  # made before names existed
             self._conn.commit()
 
     def query(self, sql: str, params: tuple | list = ()) -> list[dict]:
@@ -169,15 +172,15 @@ class Database:
 
     # --- skittles ------------------------------------------------------------------
     def skittles(self) -> list[dict]:
-        rows = self.query("SELECT id, style, polishes FROM skittles ORDER BY id DESC")
+        rows = self.query("SELECT id, style, name, polishes FROM skittles ORDER BY id DESC")
         return [{**r, "polishes": json.loads(r["polishes"])} for r in rows]
 
-    def save_skittle(self, style: str, polishes: list[str]) -> int:
+    def save_skittle(self, style: str, polishes: list[str], name: str | None = None) -> int:
         """Saving the same one twice keeps the first."""
         row = json.dumps(polishes)
         self.execute(
-            "INSERT OR IGNORE INTO skittles (style, polishes, created_at) VALUES (?, ?, ?)",
-            (style, row, int(time.time())),
+            "INSERT OR IGNORE INTO skittles (style, polishes, name, created_at) VALUES (?, ?, ?, ?)",
+            (style, row, name, int(time.time())),
         )
         return self.query("SELECT id FROM skittles WHERE polishes = ?", (row,))[0]["id"]
 

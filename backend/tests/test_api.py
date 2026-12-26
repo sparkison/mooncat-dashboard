@@ -105,7 +105,22 @@ def test_saved_skittles(make_client):
     unlock(client)
     saved = client.post("/api/skittles", json=five).json()["id"]
     assert client.post("/api/skittles", json=five).json()["id"] == saved  # no duplicates
-    assert client.get("/api/overview").json()["skittles"] == [{"id": saved, **five}]
+    assert client.get("/api/overview").json()["skittles"] == [{"id": saved, "name": None, **five}]
     assert client.post("/api/skittles", json={**five, "polishes": ["x"] * 5}).status_code == 422
     client.delete(f"/api/skittles/{saved}")
     assert client.get("/api/overview").json()["skittles"] == []
+
+
+def test_chatgpt_needs_a_password_to_exist_and_to_be_entered(make_client):
+    routes = [("post", "connect", {}), ("post", "finish", {"address": "x"}), ("post", "ask", {})]
+    client = make_client(password="")
+    assert client.get("/api/chatgpt").json()["needs_password"]
+    assert {getattr(client, m)(f"/api/chatgpt/{p}", json=b).status_code for m, p, b in routes} == {403}
+    assert client.delete("/api/chatgpt").status_code == 403
+    client = make_client()
+    assert {getattr(client, m)(f"/api/chatgpt/{p}", json=b).status_code for m, p, b in routes} == {401}
+    assert client.delete("/api/chatgpt").status_code == 401
+    unlock(client)
+    assert client.post("/api/chatgpt/connect", json={}).json()["url"].startswith("https://auth.openai.com/")
+    assert client.post("/api/chatgpt/finish", json={"address": "nonsense"}).status_code == 422
+    assert client.post("/api/chatgpt/ask", json={}).status_code == 409  # not connected

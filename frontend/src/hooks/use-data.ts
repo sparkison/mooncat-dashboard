@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 
-import { api, type Kind, type ItemFields, type Overview } from "@/lib/api"
+import { api, type ChatStatus, type Kind, type ItemFields, type Overview } from "@/lib/api"
 
 export function useOverview() {
   return useQuery({ queryKey: ["overview"], queryFn: api.overview, refetchInterval: 300_000 })
@@ -17,6 +17,21 @@ export function useAuth() {
   return { ...q, locked: !!q.data?.required && !q.data.authenticated, required: !!q.data?.required }
 }
 
+/** The ChatGPT connection. Checks often while an answer is on its way, then loads it. */
+export function useChatgpt() {
+  const qc = useQueryClient()
+  return useQuery({
+    queryKey: ["chatgpt"],
+    queryFn: async () => {
+      const before = qc.getQueryData<ChatStatus>(["chatgpt"])
+      const now = await api.chatgpt()
+      if (before?.running && !now.running) await qc.invalidateQueries({ queryKey: ["overview"] })
+      return now
+    },
+    refetchInterval: (q) => (q.state.data?.running ? 2_000 : false),
+  })
+}
+
 export function useWish() {
   const qc = useQueryClient()
   return useMutation({
@@ -28,6 +43,21 @@ export function useWish() {
     onError: (e) => toast.error(e.message),
     onSettled: () => qc.invalidateQueries({ queryKey: ["overview"] }),
   })
+}
+
+export function useSkittles() {
+  const qc = useQueryClient()
+  const options = {
+    onError: (e: Error) => toast.error(e.message),
+    onSettled: () => qc.invalidateQueries({ queryKey: ["overview"] }),
+  }
+  return {
+    save: useMutation({
+      mutationFn: (s: { style: string; refs: string[]; name?: string }) => api.saveSkittle(s.style, s.refs, s.name),
+      ...options,
+    }),
+    remove: useMutation({ mutationFn: (id: number) => api.removeSkittle(id), ...options }),
+  }
 }
 
 /** Changes to the collection. Each one refreshes the data, and removing offers an undo. */
