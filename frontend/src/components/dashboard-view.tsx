@@ -1,4 +1,4 @@
-import { ArrowUpRight, Check, CircleDollarSign, Gift, PiggyBank, Sparkles } from "lucide-react"
+import { ArrowUpRight, Check, ChevronDown, CircleDollarSign, Gift, PiggyBank, Sparkles } from "lucide-react"
 import { useMemo, useState } from "react"
 
 import { PolishImage } from "@/components/polish-image"
@@ -7,10 +7,10 @@ import { StoreLink } from "@/components/store-link"
 import { StockBadge } from "@/components/stock-badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { WishButton } from "@/components/wish-button"
 import type { CollectionProgress, Money, Overview, ShopProduct, StoreEvent } from "@/lib/api"
 import { formatMoney, formatRelative, plural } from "@/lib/format"
+import { cn } from "@/lib/utils"
 
 const RECENT = 12
 const SETS_SHOWN = 8
@@ -92,7 +92,7 @@ export function DashboardView({ data, onNavigate }: { data: Overview; onNavigate
           <MoneyCard money={money} />
           <FinishCard finishes={data.finishes} />
         </div>
-        <SetsCard collections={data.collections} />
+        <SetsCard data={data} />
       </div>
 
       <StoreCard shop={shop} events={data.events} onMore={() => onNavigate("shop")} />
@@ -160,51 +160,64 @@ function FinishCard({ finishes }: { finishes: Overview["finishes"] }) {
   )
 }
 
-function SetsCard({ collections }: { collections: CollectionProgress[] }) {
+function SetsCard({ data }: { data: Overview }) {
+  const { collections } = data
   const [all, setAll] = useState(false)
+  const [open, setOpen] = useState<string | null>(null)
   const complete = collections.filter((c) => c.owned === c.total)
   const started = collections.filter((c) => c.owned > 0 && c.owned < c.total)
+  const openComplete = complete.find((c) => c.name === open)
+  const toggle = (name: string) => ({
+    type: "button" as const,
+    "aria-expanded": open === name,
+    onClick: () => setOpen(open === name ? null : name),
+  })
   return (
     <Card>
       <CardHeader>
         <CardTitle>Mooncat sets</CardTitle>
         <CardDescription>
-          {complete.length} complete, {started.length} started
+          {complete.length} complete, {started.length} started. Select one to see what’s missing.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {complete.length > 0 && (
           <ul className="flex flex-wrap gap-2">
             {complete.map((c) => (
-              <li key={c.name} className="flex items-center gap-1.5 rounded-full bg-primary px-3 py-1 text-xs font-medium text-primary-foreground">
-                <Check className="size-3.5" /> {c.name} · all {c.total}
+              <li key={c.name}>
+                <button
+                  {...toggle(c.name)}
+                  className="flex items-center gap-1.5 rounded-full bg-primary px-3 py-1 text-xs font-medium text-primary-foreground outline-none hover:bg-primary/90 focus-visible:ring-3 focus-visible:ring-ring/50"
+                >
+                  <Check className="size-3.5" /> {c.name} · all {c.total}
+                  <Chevron open={open === c.name} />
+                </button>
               </li>
             ))}
           </ul>
         )}
-        <ul className="flex flex-col gap-3.5">
+        {openComplete && <SetDetail set={openComplete} data={data} />}
+        <ul className="flex flex-col gap-1.5">
           {started.slice(0, all ? undefined : SETS_SHOWN).map((c) => {
             const buyable = c.missing.filter((p) => p.available).length
             return (
               <li key={c.name}>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <button type="button" className="flex w-full flex-col gap-1.5 rounded-sm text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
-                      <span className="flex w-full items-baseline justify-between gap-2">
-                        <span className="font-medium">{c.name}</span>
-                        <span className="text-xs text-muted-foreground tabular-nums">
-                          {c.owned} of {c.total} · {buyable ? `${buyable} of the rest in stock` : "rest sold out"}
-                        </span>
-                      </span>
-                      <span className="block h-2 w-full overflow-hidden rounded-full bg-primary/20">
-                        <span className="block h-full rounded-full bg-primary" style={{ width: `${(c.owned / c.total) * 100}%` }} />
-                      </span>
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent className="max-w-xs">
-                    Missing: {c.missing.map((p) => p.title + (p.available ? "" : " (sold out)")).join(", ")}
-                  </TooltipContent>
-                </Tooltip>
+                <button
+                  {...toggle(c.name)}
+                  className="-mx-2 flex w-[calc(100%+1rem)] flex-col gap-1.5 rounded-md px-2 py-1.5 text-left outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+                >
+                  <span className="flex w-full items-center gap-2">
+                    <span className="min-w-0 flex-1 font-medium">{c.name}</span>
+                    <span className="text-xs text-muted-foreground tabular-nums">
+                      {c.owned} of {c.total} · {buyable ? `${buyable} of the rest in stock` : "rest sold out"}
+                    </span>
+                    <Chevron open={open === c.name} />
+                  </span>
+                  <span className="block h-2 w-full overflow-hidden rounded-full bg-primary/20">
+                    <span className="block h-full rounded-full bg-primary" style={{ width: `${(c.owned / c.total) * 100}%` }} />
+                  </span>
+                </button>
+                {open === c.name && <SetDetail set={c} data={data} />}
               </li>
             )
           })}
@@ -216,6 +229,60 @@ function SetsCard({ collections }: { collections: CollectionProgress[] }) {
         )}
       </CardContent>
     </Card>
+  )
+}
+
+function Chevron({ open }: { open: boolean }) {
+  return <ChevronDown className={cn("size-4 shrink-0 transition-transform", open && "rotate-180")} aria-hidden />
+}
+
+/** What's missing from a set (in stock first), then what's owned. */
+function SetDetail({ set, data }: { set: CollectionProgress; data: Overview }) {
+  const missing = set.missing.flatMap((m) => data.shop.find((p) => p.id === m.id) ?? [])
+  const owned = data.shop.filter((p) => p.kind === "polish" && p.owned && p.collections.includes(set.name))
+  const swatches = new Map(data.polishes.map((p) => [p.product?.id, p.swatch]))
+  return (
+    <div className="flex flex-col gap-4 py-3">
+      {missing.length > 0 && (
+        <section className="flex flex-col gap-2">
+          <h3 className="text-xs font-medium text-muted-foreground">Missing ({missing.length})</h3>
+          <div className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
+            {missing.map((p) => <StoreRow key={p.id} product={p} />)}
+          </div>
+        </section>
+      )}
+      <section className="flex flex-col gap-2">
+        <h3 className="text-xs font-medium text-muted-foreground">In the collection ({owned.length})</h3>
+        <ul className="grid grid-cols-4 gap-3 sm:grid-cols-6">
+          {owned.map((p) => (
+            <li key={p.id} className="min-w-0 text-center">
+              <StoreLink url={p.url} className="flex flex-col items-center gap-1.5">
+                <PolishImage swatch={swatches.get(p.id)} photo={p.image} className="w-full max-w-16" />
+                <span className="line-clamp-2 text-xs">{p.title}</span>
+              </StoreLink>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  )
+}
+
+/** A polish to buy: photo, price, stock and wishlist heart. */
+function StoreRow({ product: p }: { product: ShopProduct }) {
+  return (
+    <div className="flex min-w-0 items-center gap-3">
+      <PolishImage photo={p.image} className="size-10" />
+      <div className="min-w-0 flex-1">
+        <a href={p.url} target="_blank" rel="noreferrer" className="block truncate font-medium hover:underline">
+          {p.title}
+        </a>
+        <span className="flex items-center gap-2 text-xs text-muted-foreground">
+          {formatMoney(p.price)} <StockBadge product={p} />
+        </span>
+      </div>
+      <WishButton product={p} />
+    </div>
   )
 }
 
@@ -263,20 +330,7 @@ function StoreCard({ shop, events, onMore }: { shop: ShopProduct[]; events: Stor
             <h3 className="font-medium">{l.title}</h3>
             {l.note && <p className="-mt-1.5 text-xs text-muted-foreground">{l.note}</p>}
             {l.items.length === 0 && <p className="text-muted-foreground">{l.empty}</p>}
-            {l.items.slice(0, 5).map((p) => (
-              <div key={p.id} className="flex items-center gap-3">
-                <PolishImage photo={p.image} className="size-10" />
-                <div className="min-w-0 flex-1">
-                  <a href={p.url} target="_blank" rel="noreferrer" className="block truncate font-medium hover:underline">
-                    {p.title}
-                  </a>
-                  <span className="flex items-center gap-2 text-xs text-muted-foreground">
-                    {formatMoney(p.price)} <StockBadge product={p} />
-                  </span>
-                </div>
-                <WishButton product={p} />
-              </div>
-            ))}
+            {l.items.slice(0, 5).map((p) => <StoreRow key={p.id} product={p} />)}
           </section>
         ))}
       </CardContent>
