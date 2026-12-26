@@ -10,6 +10,7 @@ import { DashboardView } from "@/components/dashboard-view"
 import { IdeasView } from "@/components/ideas-view"
 import { SettingsView } from "@/components/settings-view"
 import { ShopView } from "@/components/shop-view"
+import { SiteFooter } from "@/components/site-footer"
 import { StampingView } from "@/components/stamping-view"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -118,7 +119,7 @@ function Shell() {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-screen-xl px-3 py-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:px-4 sm:py-6 md:pb-6">
+      <main className="mx-auto w-full max-w-screen-xl flex-1 px-3 py-4 sm:px-4 sm:py-6">
         <TabsContent value="settings">
           <SettingsView data={data} />
         </TabsContent>
@@ -154,6 +155,7 @@ function Shell() {
             </>
           ))}
       </main>
+      <SiteFooter />
 
       <TabsPrimitive.List
         aria-label="Sections"
