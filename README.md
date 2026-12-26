@@ -10,6 +10,24 @@ A self-hosted dashboard for a [Mooncat](https://www.mooncat.com) nail polish col
 - **Edit anything:** add, change, rate and remove items in the dashboard, with or without a Google Sheet. Add a polish straight from the shop.
 - **Scan boxes:** point the camera at the back of a box, or take a photo of several. Barcodes come from Mooncat's product pages; one it doesn't know is matched by reading the name printed above it, then remembered. All of it runs in the browser. (Live camera needs HTTPS or localhost; on plain `http://` it takes a photo instead.)
 
+## Screenshots
+
+![Dashboard: spending, savings, latest additions, favorite finishes and progress through each Mooncat set](docs/screenshots/dashboard.webp)
+
+![Ideas: skittle manicures suggested by ChatGPT, each shown as five nails](docs/screenshots/ideas.webp)
+
+| Collection, sorted by rainbow | Shop, in dark mode |
+| --- | --- |
+| ![Collection sorted by color, with ratings and prices](docs/screenshots/collection.webp) | ![Shop with polishes in stock that aren't owned yet](docs/screenshots/shop.webp) |
+
+On a phone:
+
+<p>
+  <img src="docs/screenshots/mobile-collection.webp" alt="Collection on a phone" width="260">
+  &nbsp;
+  <img src="docs/screenshots/mobile-ideas.webp" alt="Ideas on a phone, in dark mode" width="260">
+</p>
+
 ## Running it
 
 ```bash
