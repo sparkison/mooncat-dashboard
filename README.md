@@ -119,3 +119,7 @@ npm test && npm run lint
 ```
 
 React, Vite, Tailwind and [shadcn/ui](https://ui.shadcn.com), with the [Catppuccin Latte & Mocha](https://shadcnthemes.com/themes/catppuccin-latte-mocha) theme.
+
+## License
+
+[MIT](LICENSE). It covers the code, not the product photos and names, which belong to their owners.
