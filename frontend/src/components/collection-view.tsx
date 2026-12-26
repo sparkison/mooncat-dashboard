@@ -3,7 +3,7 @@ import { useMemo, useState } from "react"
 
 import { Picker, SearchBox } from "@/components/filters"
 import { ItemDialog } from "@/components/item-dialog"
-import { PolishImage } from "@/components/polish-image"
+import { PolishImageWithColor } from "@/components/polish-image"
 import { ScanDialog } from "@/components/scan-dialog"
 import { Stars } from "@/components/stars"
 import { StockBadge } from "@/components/stock-badge"
@@ -180,7 +180,7 @@ function OwnedCard({ polish: p, onEdit }: { polish: Polish; onEdit?: () => void 
           <Pencil />
         </Button>
       )}
-      <PolishImage swatch={p.swatch} photo={p.product?.image} className="w-full max-w-36" />
+      <PolishImageWithColor swatch={p.swatch} photo={p.product?.image} color={p.color} className="max-w-36" />
       <div className="flex w-full flex-1 flex-col items-center gap-1">
         <StoreLink url={p.product?.url} className="font-medium">
           {p.name}
@@ -207,7 +207,7 @@ function MissingCard({ product: p, onAdd }: { product: ShopProduct; onAdd?: () =
   return (
     <li className={`${CARD} border-2 border-dashed`}>
       <StoreButton url={p.url} name={p.title} />
-      <PolishImage photo={p.image} className="w-full max-w-36 opacity-60" />
+      <PolishImageWithColor photo={p.image} color={p.color} className="max-w-36" imageClassName="opacity-60" />
       <div className="flex w-full flex-1 flex-col items-center gap-1">
         <StoreLink url={p.url} className="font-medium">
           {p.title}

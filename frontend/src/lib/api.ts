@@ -86,6 +86,8 @@ export type StoreEvent = {
   at: number
 }
 
+export type SavedSkittle = { id: number; style: string; polishes: string[] }
+
 export type Overview = {
   polishes: Polish[]
   money: Money
@@ -97,6 +99,8 @@ export type Overview = {
   removed: Item[]
   shop: ShopProduct[]
   events: StoreEvent[]
+  /** newest first */
+  skittles: SavedSkittle[]
   /** 14-digit barcode -> product id, from the store or learned by scanning */
   barcodes: Record<string, number>
 }
@@ -139,6 +143,9 @@ export const api = {
     request(`/api/barcodes/${code}`, { method: "PUT", body: json({ product_id }) }),
   setWish: (id: number, wished: boolean) =>
     request(`/api/wishlist/${id}`, { method: "PUT", body: json({ wished }) }),
+  saveSkittle: (style: string, polishes: string[]) =>
+    request<{ id: number }>("/api/skittles", { method: "POST", body: json({ style, polishes }) }),
+  removeSkittle: (id: number) => request(`/api/skittles/${id}`, { method: "DELETE" }),
   sheet: () => request<{ url: string }>("/api/sheet"),
   saveSheet: (url: string) => request<Status>("/api/sheet", { method: "PUT", body: json({ url }) }),
   auth: () => request<AuthStatus>("/api/auth"),

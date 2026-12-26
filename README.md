@@ -1,9 +1,10 @@
-<h1><img src="frontend/public/favicon.svg" alt="" width="40" align="top"> Mooncat Dashboard</h1>
+<h1><img src="frontend/public/favicon.svg" alt="" width="40" align="top"> Minecat</h1>
 
 A self-hosted dashboard for a [Mooncat](https://www.mooncat.com) nail polish collection. It combines a Google Sheet of purchases with Mooncat's live catalog. A personal project, not affiliated with Mooncat.
 
 - **Dashboard:** what was spent, saved and received free, favorite finishes, progress through each Mooncat set, and what's worth a look in the store.
 - **Collection:** every polish with its swatch, finish, rating and price. Search, filter by finish, rating, freebies or retired shades, and sort by rainbow, optionally with the missing polishes shown in between.
+- **Ideas:** skittle manicures (a different polish on each nail) matched by color from what's owned, optionally with one or two to buy, plus in-stock colors the collection doesn't have. Good ones can be saved. It's color math in the browser, not AI.
 - **Shop:** Mooncat's catalog marked with what's owned, a wishlist, and "last chance" shades that won't be restocked.
 - **Stamping:** stamping polishes and Maniology plates.
 - **Edit anything:** add, change, rate and remove items in the dashboard, with or without a Google Sheet. Add a polish straight from the shop.

@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { LayoutDashboard, Moon, RefreshCw, Settings, ShoppingBag, Sparkles, Stamp, Sun, TriangleAlert } from "lucide-react"
+import { LayoutDashboard, Moon, Palette, RefreshCw, Settings, ShoppingBag, Sparkles, Stamp, Sun, TriangleAlert } from "lucide-react"
 import { useTheme } from "next-themes"
 import { Tabs as TabsPrimitive } from "radix-ui"
 import { useEffect, useState } from "react"
@@ -7,6 +7,7 @@ import { toast } from "sonner"
 
 import { CollectionView } from "@/components/collection-view"
 import { DashboardView } from "@/components/dashboard-view"
+import { IdeasView } from "@/components/ideas-view"
 import { SettingsView } from "@/components/settings-view"
 import { ShopView } from "@/components/shop-view"
 import { StampingView } from "@/components/stamping-view"
@@ -24,6 +25,7 @@ const TABS = [
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
   { id: "collection", label: "Collection", icon: Sparkles },
   { id: "shop", label: "Shop", icon: ShoppingBag },
+  { id: "ideas", label: "Ideas", icon: Palette },
   { id: "stamping", label: "Stamping", icon: Stamp },
   { id: "settings", label: "Settings", icon: Settings },
 ] as const
@@ -63,7 +65,7 @@ function LockScreen() {
       <Card className="w-full max-w-sm">
         <CardHeader className="justify-items-center text-center">
           <img src="/favicon.svg" alt="" className="size-14" />
-          <CardTitle>Mooncat Dashboard</CardTitle>
+          <CardTitle>Minecat</CardTitle>
           <CardDescription>Enter the password to come in.</CardDescription>
         </CardHeader>
         <CardContent>
@@ -88,9 +90,9 @@ function Shell() {
         <div className="mx-auto flex h-14 max-w-screen-xl items-center gap-4 px-4">
           <a href="#dashboard" className="flex flex-1 items-center gap-2 font-semibold whitespace-nowrap">
             <img src="/favicon.svg" alt="" className="size-7" />
-            <span className="md:hidden lg:inline">Mooncat Dashboard</span>
+            Minecat
           </a>
-          <TabsList className="hidden md:inline-flex">
+          <TabsList className="hidden md:inline-flex max-lg:[&_svg]:hidden">
             {TABS.map(({ id, label, icon: Icon }) => (
               <TabsTrigger key={id} value={id}>
                 <Icon /> {label}
@@ -143,6 +145,9 @@ function Shell() {
               <TabsContent value="shop">
                 <ShopView data={data} />
               </TabsContent>
+              <TabsContent value="ideas">
+                <IdeasView data={data} />
+              </TabsContent>
               <TabsContent value="stamping">
                 <StampingView data={data} />
               </TabsContent>
@@ -152,13 +157,13 @@ function Shell() {
 
       <TabsPrimitive.List
         aria-label="Sections"
-        className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+        className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-6 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
       >
         {TABS.map(({ id, label, icon: Icon }) => (
           <TabsPrimitive.Trigger
             key={id}
             value={id}
-            className="flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium text-muted-foreground data-[state=active]:text-primary"
+            className="flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium max-[23rem]:text-[10px] text-muted-foreground data-[state=active]:text-primary"
           >
             <Icon className="size-5" />
             {label}

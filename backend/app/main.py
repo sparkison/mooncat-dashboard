@@ -44,7 +44,7 @@ async def lifespan(app: FastAPI):
             await task
 
 
-app = FastAPI(title="Mooncat Dashboard", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+app = FastAPI(title="Minecat", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 
 
 @app.middleware("http")
@@ -84,6 +84,7 @@ def overview():
         "shop": shop,
         "events": db.events(),
         "barcodes": db.barcodes(),
+        "skittles": db.skittles(),
     }
 
 
@@ -180,6 +181,24 @@ def set_wish(product_id: int, body: WishIn):
     if not db.query("SELECT 1 FROM products WHERE id = ?", (product_id,)):
         raise HTTPException(404, "No such product")
     db.set_wish(product_id, body.wished)
+    return {"ok": True}
+
+
+class SkittleIn(BaseModel):
+    style: Literal["fade", "neighbors", "opposites", "accent", "rainbow"]
+    polishes: Annotated[
+        list[Annotated[str, Field(pattern=r"^(item|product):\d{1,18}$")]], Field(min_length=5, max_length=5)
+    ]
+
+
+@app.post("/api/skittles", dependencies=ADMIN)
+def save_skittle(body: SkittleIn):
+    return {"id": db.save_skittle(body.style, body.polishes)}
+
+
+@app.delete("/api/skittles/{skittle_id}", dependencies=ADMIN)
+def remove_skittle(skittle_id: int):
+    db.remove_skittle(skittle_id)
     return {"ok": True}
 
 

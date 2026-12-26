@@ -41,7 +41,7 @@ def test_private_mode_hides_everything(make_client):
         if not path.startswith("/api/") or path in open_paths:
             continue
         for method in route.methods:
-            url = path.format(item_id=1, product_id=1, name="x.webp", code="12345678")
+            url = path.format(item_id=1, product_id=1, skittle_id=1, name="x.webp", code="12345678")
             assert client.request(method, url).status_code == 401, (method, path)
     assert client.get("/openapi.json").status_code == 404
     assert client.get("/api/health").status_code == 200
@@ -96,3 +96,16 @@ def test_unknown_item(make_client):
 
 def test_swatch_names_are_restricted(make_client):
     assert make_client().get("/api/swatches/..%2Fmooncat-dashboard.db").status_code == 404
+
+
+def test_saved_skittles(make_client):
+    client = make_client()
+    five = {"style": "fade", "polishes": [f"item:{i}" for i in range(1, 5)] + ["product:9"]}
+    assert client.post("/api/skittles", json=five).status_code == 401
+    unlock(client)
+    saved = client.post("/api/skittles", json=five).json()["id"]
+    assert client.post("/api/skittles", json=five).json()["id"] == saved  # no duplicates
+    assert client.get("/api/overview").json()["skittles"] == [{"id": saved, **five}]
+    assert client.post("/api/skittles", json={**five, "polishes": ["x"] * 5}).status_code == 422
+    client.delete(f"/api/skittles/{saved}")
+    assert client.get("/api/overview").json()["skittles"] == []

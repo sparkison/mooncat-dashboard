@@ -49,6 +49,12 @@ CREATE TABLE IF NOT EXISTS details (
   fetched_at INTEGER NOT NULL,
   data       TEXT NOT NULL                -- JSON, see details.parse; '{}' if the page is gone
 );
+CREATE TABLE IF NOT EXISTS skittles (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  style      TEXT NOT NULL,
+  polishes   TEXT NOT NULL UNIQUE,        -- JSON: thumb to pinky, "item:<id>" or "product:<id>"
+  created_at INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS wishlist (
   product_id INTEGER PRIMARY KEY,
   added_at   INTEGER NOT NULL
@@ -160,6 +166,23 @@ class Database:
 
     def remember_barcode(self, code: str, product_id: int) -> None:
         self.execute("INSERT OR REPLACE INTO barcodes VALUES (?, ?)", (code, product_id))
+
+    # --- skittles ------------------------------------------------------------------
+    def skittles(self) -> list[dict]:
+        rows = self.query("SELECT id, style, polishes FROM skittles ORDER BY id DESC")
+        return [{**r, "polishes": json.loads(r["polishes"])} for r in rows]
+
+    def save_skittle(self, style: str, polishes: list[str]) -> int:
+        """Saving the same one twice keeps the first."""
+        row = json.dumps(polishes)
+        self.execute(
+            "INSERT OR IGNORE INTO skittles (style, polishes, created_at) VALUES (?, ?, ?)",
+            (style, row, int(time.time())),
+        )
+        return self.query("SELECT id FROM skittles WHERE polishes = ?", (row,))[0]["id"]
+
+    def remove_skittle(self, skittle_id: int) -> None:
+        self.execute("DELETE FROM skittles WHERE id = ?", (skittle_id,))
 
     # --- wishlist ------------------------------------------------------------------
     def wishlist(self) -> set[int]:
