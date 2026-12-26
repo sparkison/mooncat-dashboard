@@ -11,7 +11,6 @@ export function SiteFooter() {
             sparkison
           </a>
         </p>
-        <p className="max-sm:order-last max-sm:w-full">Not affiliated with Mooncat</p>
         <a href="https://github.com/sparkison/mooncat-dashboard" target="_blank" rel="noreferrer" className={LINK}>
           <GitHubMark />
           Source on GitHub
