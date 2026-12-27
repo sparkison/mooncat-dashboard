@@ -5,7 +5,7 @@ import time
 
 import httpx
 
-from . import config, details, sheet, store
+from . import config, details, points, sheet, store
 from .db import Database
 from .items import Items
 
@@ -125,6 +125,10 @@ class Sync:
 
     def _sync_store(self, _client: httpx.Client) -> bool:
         self.save_catalog(store.fetch(config.STORE_URL))
+        try:
+            self.db.set_setting("rewards", points.fetch_rewards())
+        except store.StoreError as e:
+            log.warning("rewards: %s", e)  # a nicety, so the last known ones stay
         return True
 
     def save_catalog(self, products: list[dict]) -> None:

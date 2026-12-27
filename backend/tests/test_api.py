@@ -124,3 +124,17 @@ def test_chatgpt_needs_a_password_to_exist_and_to_be_entered(make_client):
     assert client.post("/api/chatgpt/connect", json={}).json()["url"].startswith("https://auth.openai.com/")
     assert client.post("/api/chatgpt/finish", json={"address": "nonsense"}).status_code == 422
     assert client.post("/api/chatgpt/ask", json={}).status_code == 409  # not connected
+
+
+def test_points(make_client):
+    client = make_client()
+    text = {"text": "2026/03/05\tLeave a Review\t100\tApproved\n2026/03/05\tLeave a Review\t100\tApproved"}
+    assert client.get("/api/overview").json()["points"] is None
+    assert client.post("/api/points", json=text).status_code == 401
+    unlock(client)
+    assert client.post("/api/points", json={"text": "hello"}).status_code == 422
+    assert client.post("/api/points", json=text).json() == {"rows": 2, "added": 2}
+    assert client.post("/api/points", json=text).json() == {"rows": 2, "added": 0}
+    assert client.get("/api/overview").json()["points"]["balance"] == 200
+    assert client.delete("/api/points").status_code == 200
+    assert client.get("/api/overview").json()["points"] is None

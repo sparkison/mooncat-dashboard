@@ -11,7 +11,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, StringConstraints
 
-from . import collection, config, store
+from . import collection, config, points, store
 from . import sheet as sheets
 from .auth import COOKIE, MAX_AGE, Auth
 from .chatgpt import ChatGPT, ChatGPTError
@@ -99,6 +99,8 @@ def overview():
         "barcodes": db.barcodes(),
         "skittles": db.skittles(),
         "ideas": ideas.latest(),
+        "points": points.summary(db.get_setting("points", []), products),
+        "rewards": points.on_offer(db.get_setting("rewards", []), products),
     }
 
 
@@ -183,6 +185,28 @@ def remember_barcode(code: Annotated[str, Path(pattern=r"^\d{8,14}$")], body: Ba
     if not db.query("SELECT 1 FROM products WHERE id = ?", (body.product_id,)):
         raise HTTPException(404, "No such product")
     db.remember_barcode(code.zfill(14), body.product_id)
+    return {"ok": True}
+
+
+class PointsIn(BaseModel):
+    text: Annotated[str, Field(max_length=1_000_000)]
+
+
+@app.post("/api/points", dependencies=ADMIN)
+def import_points(body: PointsIn):
+    """The Activity History table, copied from Mooncat's rewards page."""
+    before = db.get_setting("points", [])
+    try:
+        rows = points.merge(before, points.parse(body.text))
+    except points.PointsError as e:
+        raise HTTPException(422, str(e)) from e
+    db.set_setting("points", rows)
+    return {"rows": len(rows), "added": len(rows) - len(before)}
+
+
+@app.delete("/api/points", dependencies=ADMIN)
+def remove_points():
+    db.set_setting("points", [])
     return {"ok": True}
 
 

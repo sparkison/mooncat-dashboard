@@ -3,6 +3,7 @@
 A self-hosted dashboard for a [Mooncat](https://www.mooncat.com) nail polish collection. It combines a Google Sheet of purchases with Mooncat's live catalog. A personal project, not affiliated with Mooncat.
 
 - **Dashboard:** what was spent, saved and received free, favorite finishes, progress through each Mooncat set, and what's worth a look in the store.
+- **Points:** Mooncat reward points earned and spent, the free polishes they bought, and which current rewards the balance covers. Mooncat has no export, so the history is copied from its rewards page and pasted in.
 - **Collection:** every polish with its swatch, finish, rating and price. Search, filter by finish, rating, freebies or retired shades, and sort by rainbow, optionally with the missing polishes shown in between.
 - **Ideas:** skittle manicures (a different polish on each nail) matched by color from what's owned, optionally with one or two to buy, plus in-stock colors the collection doesn't have. Good ones can be saved. That part is color math in the browser. Optionally, ChatGPT makes suggestions too (see below).
 - **Shop:** Mooncat's catalog marked with what's owned, a wishlist, and "last chance" shades that won't be restocked.
@@ -12,7 +13,9 @@ A self-hosted dashboard for a [Mooncat](https://www.mooncat.com) nail polish col
 
 ## Screenshots
 
-![Dashboard: spending, savings, latest additions, favorite finishes and progress through each Mooncat set](docs/screenshots/dashboard.webp)
+![Dashboard: spending, savings, latest additions and Mooncat points](docs/screenshots/dashboard.webp)
+
+![The store on the dashboard, in dark mode: wishlist, last chance and newest polishes](docs/screenshots/store.webp)
 
 ![Ideas: skittle manicures suggested by ChatGPT, each shown as five nails](docs/screenshots/ideas.webp)
 

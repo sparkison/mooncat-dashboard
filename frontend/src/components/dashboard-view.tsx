@@ -1,10 +1,12 @@
-import { ArrowUpRight, Check, ChevronDown, CircleDollarSign, Gift, PiggyBank, Sparkles } from "lucide-react"
+import { ArrowUpRight, Check, ChevronDown, CircleDollarSign, Gift, Heart, Hourglass, PiggyBank, Sparkles } from "lucide-react"
 import { useMemo, useState } from "react"
 
+import { PointsCard } from "@/components/points-card"
 import { PolishImage } from "@/components/polish-image"
 import { Stat } from "@/components/stat"
 import { StoreLink } from "@/components/store-link"
 import { StockBadge } from "@/components/stock-badge"
+import { StoreTile } from "@/components/store-tile"
 import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { WishButton } from "@/components/wish-button"
@@ -14,6 +16,7 @@ import { cn } from "@/lib/utils"
 
 const RECENT = 12
 const SETS_SHOWN = 8
+const STORE_SHOWN = 6
 
 export function DashboardView({ data, onNavigate }: { data: Overview; onNavigate: (tab: "collection" | "shop") => void }) {
   const { polishes, money, shop } = data
@@ -86,6 +89,8 @@ export function DashboardView({ data, onNavigate }: { data: Overview; onNavigate
           </ul>
         </CardContent>
       </Card>
+
+      <PointsCard data={data} />
 
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <div className="flex flex-col gap-4">
@@ -298,15 +303,18 @@ function StoreCard({ shop, events, onMore }: { shop: ShopProduct[]; events: Stor
     const open = shop.filter((p) => p.kind === "polish" && p.available && p.listed && !p.owned)
     const wished = shop.filter((p) => p.wished && !p.owned)
     return [
-      { title: "Wishlist", items: wished, empty: "Tap a heart in the shop to add a polish." },
+      { title: "Wishlist", icon: Heart, note: "Saved for later", items: wished, empty: "Tap a heart on any polish to save it here." },
       {
         title: "Last chance",
+        icon: Hourglass,
         note: "In stock, but Mooncat won’t restock them",
         items: open.filter((p) => p.no_restock),
         empty: "Nothing about to disappear.",
       },
       {
         title: "Newest you don’t own",
+        icon: Sparkles,
+        note: "The latest releases in stock",
         items: [...open].sort((a, b) => (b.published_at ?? "").localeCompare(a.published_at ?? "")),
         empty: "You have every new release.",
       },
@@ -326,11 +334,36 @@ function StoreCard({ shop, events, onMore }: { shop: ShopProduct[]; events: Stor
       </CardHeader>
       <CardContent className="grid gap-6 lg:grid-cols-3">
         {lists.map((l) => (
-          <section key={l.title} className="flex min-w-0 flex-col gap-2">
-            <h3 className="font-medium">{l.title}</h3>
-            {l.note && <p className="-mt-1.5 text-xs text-muted-foreground">{l.note}</p>}
-            {l.items.length === 0 && <p className="text-muted-foreground">{l.empty}</p>}
-            {l.items.slice(0, 5).map((p) => <StoreRow key={p.id} product={p} />)}
+          <section key={l.title} className="flex min-w-0 flex-col gap-3">
+            <div className="flex items-center gap-2.5">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <l.icon className="size-4" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <h3 className="font-medium">{l.title}</h3>
+                <p className="truncate text-xs text-muted-foreground">{l.note}</p>
+              </div>
+              {l.items.length > 0 && (
+                <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground tabular-nums">{l.items.length}</span>
+              )}
+            </div>
+            {l.items.length === 0 ? (
+              <div className="flex flex-1 flex-col items-center justify-center gap-3 rounded-xl border border-dashed p-6 text-center text-muted-foreground">
+                <l.icon className="size-6" />
+                <p>{l.empty}</p>
+                {l.icon === Heart && (
+                  <Button variant="outline" size="sm" onClick={onMore}>
+                    Find something to love
+                  </Button>
+                )}
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3">
+                {l.items.slice(0, STORE_SHOWN).map((p) => (
+                  <StoreTile key={p.id} product={p} badge={l.icon !== Hourglass} />
+                ))}
+              </div>
+            )}
           </section>
         ))}
       </CardContent>

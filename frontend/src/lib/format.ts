@@ -11,6 +11,11 @@ export function formatRelative(epochSeconds: number | null | undefined, now = Da
   return `${Math.floor(diff / 86400)} d ago`
 }
 
+/** "2026-03-05" as "Mar 5, 2026" */
+export function formatDay(day: string): string {
+  return new Date(`${day}T00:00:00Z`).toLocaleDateString("en-US", { dateStyle: "medium", timeZone: "UTC" })
+}
+
 export function plural(n: number, one: string, many = `${one}s`): string {
   return `${n} ${n === 1 ? one : many}`
 }

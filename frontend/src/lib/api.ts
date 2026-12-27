@@ -103,6 +103,25 @@ export type ChatStatus = {
   error: { message: string; limit: boolean } | null
 }
 
+/** Mooncat's reward points, from the history pasted by hand */
+export type Points = {
+  balance: number
+  pending: number
+  earned: number
+  spent: number
+  /** most points first */
+  sources: { kind: "purchases" | "reviews" | "birthday" | "tiers" | "other" | "corrections"; points: number; times: number }[]
+  /** newest first */
+  redeemed: { date: string; name: string; points: number; product: Product | null }[]
+  tier: string | null
+  /** purchases made and needed for the next punch card reward */
+  punches: [number, number] | null
+  /** dates of the oldest and newest rows */
+  since: string
+  until: string
+}
+export type Reward = { name: string; cost: number; available: boolean; product_id: number | null }
+
 export type Overview = {
   polishes: Polish[]
   money: Money
@@ -117,6 +136,10 @@ export type Overview = {
   /** newest first */
   skittles: SavedSkittle[]
   ideas: ChatIdeas | null
+  /** null until a history is pasted */
+  points: Points | null
+  /** what points buy at the moment, cheapest first */
+  rewards: Reward[]
   /** 14-digit barcode -> product id, from the store or learned by scanning */
   barcodes: Record<string, number>
 }
@@ -157,6 +180,8 @@ export const api = {
     request<{ count: number }>("/api/catalog", { method: "POST", body: json({ products }) }),
   rememberBarcode: (code: string, product_id: number) =>
     request(`/api/barcodes/${code}`, { method: "PUT", body: json({ product_id }) }),
+  importPoints: (text: string) => request<{ rows: number }>("/api/points", { method: "POST", body: json({ text }) }),
+  removePoints: () => request("/api/points", { method: "DELETE" }),
   setWish: (id: number, wished: boolean) =>
     request(`/api/wishlist/${id}`, { method: "PUT", body: json({ wished }) }),
   saveSkittle: (style: string, polishes: string[], name?: string) =>
