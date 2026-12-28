@@ -52,3 +52,9 @@ class Auth:
         """FastAPI dependency for routes that change data."""
         if not self.authenticated(request):
             raise HTTPException(401, "Editing is locked. Unlock it on the Settings page.")
+
+    def is_manager(self, request: Request) -> bool:
+        """Whether it's dash-manager asking, with the token it started the app with."""
+        given = request.headers.get("authorization", "")
+        return bool(config.SUMMARY_TOKEN) and hmac.compare_digest(
+            given.encode(), f"Bearer {config.SUMMARY_TOKEN}".encode())

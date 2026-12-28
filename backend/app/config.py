@@ -13,4 +13,6 @@ ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
 PRIVATE = os.environ.get("PRIVATE", "false").strip().lower() in ("1", "true", "yes", "on")
 if PRIVATE and not ADMIN_PASSWORD:
     raise SystemExit("PRIVATE is on but ADMIN_PASSWORD is empty. Set a password, or turn PRIVATE off.")
+# Lets dash-manager read /api/summary when PRIVATE is on. It sets this itself.
+SUMMARY_TOKEN = os.environ.get("SUMMARY_TOKEN", "")
 LOG_LEVEL = os.environ.get("LOG_LEVEL", "INFO").upper()

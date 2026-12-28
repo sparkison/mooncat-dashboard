@@ -11,7 +11,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, StringConstraints
 
-from . import collection, config, points, store
+from . import collection, config, points, store, summary
 from . import sheet as sheets
 from .auth import COOKIE, MAX_AGE, Auth
 from .chatgpt import ChatGPT, ChatGPTError
@@ -64,6 +64,8 @@ app = FastAPI(title="Minecat", lifespan=lifespan, docs_url=None, redoc_url=None,
 async def private_mode(request: Request, call_next):
     """With PRIVATE on, no data leaves without the password. Page files hold no data, so they still load."""
     path = request.url.path
+    if path == "/api/summary" and auth.is_manager(request):
+        return await call_next(request)
     if config.PRIVATE and path.startswith("/api/") and path not in PUBLIC_API and not auth.authenticated(request):
         return JSONResponse({"detail": "This dashboard is locked."}, 401)
     return await call_next(request)
@@ -102,6 +104,12 @@ def overview():
         "points": points.summary(db.get_setting("points", []), products),
         "rewards": points.on_offer(db.get_setting("rewards", []), products),
     }
+
+
+@app.get("/api/summary")
+def manager_summary():
+    """A few lines for dash-manager's page."""
+    return summary.build(overview(), sync.status())
 
 
 @app.get("/api/swatches/{name}")
