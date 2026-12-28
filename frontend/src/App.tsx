@@ -7,10 +7,10 @@ import { toast } from "sonner"
 
 import { CollectionView } from "@/components/collection-view"
 import { DashboardView } from "@/components/dashboard-view"
+import { Footer } from "@/components/footer"
 import { IdeasView } from "@/components/ideas-view"
 import { SettingsView } from "@/components/settings-view"
 import { ShopView } from "@/components/shop-view"
-import { SiteFooter } from "@/components/site-footer"
 import { StampingView } from "@/components/stamping-view"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -88,11 +88,16 @@ function Shell() {
   return (
     <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)} className="min-h-svh gap-0">
       <header className="sticky top-0 z-20 border-b bg-background/80 pt-[env(safe-area-inset-top)] backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-screen-xl items-center gap-4 px-4">
-          <a href="#dashboard" className="flex flex-1 items-center gap-2 font-semibold whitespace-nowrap">
-            <img src="/favicon.svg" alt="" className="size-7" />
-            Minecat
-          </a>
+        <div className="mx-auto flex h-14 max-w-screen-2xl items-center gap-4 px-4">
+          <div className="flex flex-1">
+            <a
+              href="#dashboard"
+              aria-label="Minecat: go to the dashboard"
+              className="flex items-center gap-2 rounded-md font-semibold whitespace-nowrap outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              <img src="/favicon.svg" alt="" className="size-7" /> Minecat
+            </a>
+          </div>
           <TabsList className="hidden md:inline-flex max-lg:[&_svg]:hidden">
             {TABS.map(({ id, label, icon: Icon }) => (
               <TabsTrigger key={id} value={id}>
@@ -119,7 +124,7 @@ function Shell() {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-screen-xl flex-1 px-3 py-4 sm:px-4 sm:py-6">
+      <main className="mx-auto w-full max-w-screen-2xl flex-1 px-3 py-4 sm:px-4 sm:py-6">
         <TabsContent value="settings">
           <SettingsView data={data} />
         </TabsContent>
@@ -155,7 +160,8 @@ function Shell() {
             </>
           ))}
       </main>
-      <SiteFooter />
+      {/* on phones, leave room for the bottom navigation */}
+      <Footer className="mt-auto pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0" />
 
       <TabsPrimitive.List
         aria-label="Sections"
@@ -165,9 +171,11 @@ function Shell() {
           <TabsPrimitive.Trigger
             key={id}
             value={id}
-            className="flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium max-[23rem]:text-[10px] text-muted-foreground data-[state=active]:text-primary"
+            className="flex flex-col items-center gap-1 py-2 text-[11px] font-medium max-[23rem]:text-[10px] text-muted-foreground transition-colors data-[state=active]:text-primary"
           >
-            <Icon className="size-5" />
+            <span className="flex h-7 w-12 items-center justify-center rounded-full transition-colors [[data-state=active]_&]:bg-muted">
+              <Icon className="size-5" />
+            </span>
             {label}
           </TabsPrimitive.Trigger>
         ))}

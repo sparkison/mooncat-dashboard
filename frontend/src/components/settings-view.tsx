@@ -23,7 +23,7 @@ export function SettingsView({ data }: { data?: Overview }) {
 
   if (isLoading) return null
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-4">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
       {locked ? (
         <Card>
           <CardHeader>

@@ -4,7 +4,9 @@ WORKDIR /src
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY frontend/ ./
-RUN npm run build
+# shown in the footer
+ARG APP_VERSION=dev
+RUN APP_VERSION="$APP_VERSION" npm run build
 
 # --- runtime ---
 FROM python:3.12-slim

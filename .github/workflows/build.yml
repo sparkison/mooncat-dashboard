@@ -85,6 +85,8 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci && npm run build
         working-directory: frontend
+        env:
+          APP_VERSION: ${{ github.ref_name }}
       - run: scripts/bundle.sh "$GITHUB_REF_NAME"
       - run: gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes ./*-bundle.tar.gz
         env:
@@ -98,6 +100,10 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # with the tags, for the version
+      - id: version
+        run: echo "version=$(git describe --tags --always)" >> "$GITHUB_OUTPUT"
       - uses: docker/setup-qemu-action@v4
       - uses: docker/setup-buildx-action@v4
 
@@ -122,6 +128,7 @@ jobs:
         with:
           context: .
           platforms: linux/amd64,linux/arm64
+          build-args: APP_VERSION=${{ steps.version.outputs.version }}
           push: ${{ github.event_name != 'pull_request' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
