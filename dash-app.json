@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "id": "mooncat-dashboard",
+  "name": "Minecat",
+  "description": "The Mooncat nail polish collection",
+  "version": "dev",
+  "icon": "static/favicon.svg",
+  "port": 7210,
+  "private": true,
+  "settings": [
+    {
+      "key": "SHEET_URL",
+      "label": "Google Sheet link",
+      "help": "Shared as “anyone with the link can view”. A link saved in Minecat’s own settings is used instead of this one."
+    },
+    { "key": "SYNC_INTERVAL", "label": "Seconds between checks of the sheet", "type": "number", "default": "3600", "help": "At least 300" },
+    { "key": "STORE_SYNC_INTERVAL", "label": "Seconds between checks of the store", "type": "number", "default": "86400", "help": "At least 3600" }
+  ]
+}

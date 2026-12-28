@@ -52,6 +52,12 @@ Open `http://<your-server>:7210`. The sheet can also be connected on the Setting
 
 It's meant for a home network. Don't expose it to the internet without authentication in front.
 
+### In dash-manager
+
+[dash-manager](https://github.com/sparkison/dash-manager) can run Minecat next to other dashboards in one container. It installs the bundle on the latest release, which GitHub Actions adds when a version tag such as `v1.0.0` is pushed. To try a version before releasing it, build the frontend, run `scripts/bundle.sh`, and choose the file it makes under **Install from a file**.
+
+To move an existing Minecat there, stop it and copy its `data` folder to dash-manager's `data/apps/mooncat-dashboard` before installing.
+
 ## The sheet
 
 The sheet is optional and only ever read. Where it and the dashboard differ, the dashboard wins:

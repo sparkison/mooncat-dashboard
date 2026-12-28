@@ -8,3 +8,4 @@ data/
 .pytest_cache/
 .DS_Store
 frontend/public/ocr/
+*-bundle.tar.gz
