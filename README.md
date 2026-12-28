@@ -38,7 +38,7 @@ cp .env.example .env      # then fill in SHEET_URL
 docker compose up -d --build
 ```
 
-Open `http://<your-server>:8010`. The sheet can also be connected on the Settings page.
+Open `http://<your-server>:7210`. The sheet can also be connected on the Settings page.
 
 | Variable | Default | |
 |---|---|---|
@@ -47,7 +47,7 @@ Open `http://<your-server>:8010`. The sheet can also be connected on the Setting
 | `PRIVATE` | `false` | Set to `true` to lock the whole dashboard behind `ADMIN_PASSWORD`, viewing included. It won't start without a password. |
 | `SYNC_INTERVAL` | `3600` | Seconds between checks of the sheet (at least 300) |
 | `STORE_SYNC_INTERVAL` | `86400` | Seconds between checks of the store (at least 3600) |
-| `PORT` | `8010` | Web port inside the container |
+| `PORT` | `7210` | Web port inside the container |
 | `DATA_DIR` | `/data` | SQLite database and swatches |
 
 It's meant for a home network. Don't expose it to the internet without authentication in front.
@@ -110,11 +110,11 @@ Checks run through `curl` (included in the Docker image), because Mooncat's host
 # backend (Python 3.12+)
 cd backend
 python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
-SHEET_URL=... DATA_DIR=../data .venv/bin/uvicorn app.main:app --reload --port 8010
+SHEET_URL=... DATA_DIR=../data .venv/bin/uvicorn app.main:app --reload --port 7210
 .venv/bin/pytest
 .venv/bin/ruff check ..
 
-# frontend (Node 24), proxies /api to :8010
+# frontend (Node 24), proxies /api to :7210
 cd frontend
 npm install
 npm run dev

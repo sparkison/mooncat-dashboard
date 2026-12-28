@@ -4,7 +4,7 @@ services:
     # image: ghcr.io/sparkison/mooncat-dashboard:latest   # once GitHub Actions has published it
     container_name: mooncat-dashboard
     ports:
-      - "8010:8010"
+      - "7210:7210"
     environment:
       SHEET_URL: ${SHEET_URL:-}            # from .env, or set it on the Settings page
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}  # empty = anyone on your network can edit
