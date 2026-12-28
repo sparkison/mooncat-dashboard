@@ -1,7 +1,8 @@
 services:
   mooncat-dashboard:
-    build: .
-    # image: ghcr.io/sparkison/mooncat-dashboard:latest   # once GitHub Actions has published it
+    # Published by this repo's GitHub Actions workflow
+    image: ghcr.io/sparkison/mooncat-dashboard:latest
+    # build: .            # or build locally instead of pulling
     container_name: mooncat-dashboard
     ports:
       - "7210:7210"

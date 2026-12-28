@@ -1,6 +1,6 @@
 <h1><img src="frontend/public/favicon.svg" alt="" width="40" align="top"> Minecat</h1>
 
-A self-hosted dashboard for a [Mooncat](https://www.mooncat.com) nail polish collection. It combines a Google Sheet of purchases with Mooncat's live catalog. A personal project, not affiliated with Mooncat.
+A self-hosted dashboard for a [Mooncat](https://www.mooncat.com) nail polish collection. It combines a Google Sheet of purchases with Mooncat's live catalog. Runs as a single Docker container. A personal project, not affiliated with Mooncat.
 
 - **Dashboard:** what was spent, saved and received free, favorite finishes, progress through each Mooncat set, and what's worth a look in the store.
 - **Points:** Mooncat reward points earned and spent, the free polishes they bought, and which current rewards the balance covers. Mooncat has no export, so the history is copied from its rewards page and pasted in.
@@ -13,6 +13,8 @@ A self-hosted dashboard for a [Mooncat](https://www.mooncat.com) nail polish col
 
 ## Screenshots
 
+The purchases, ratings and points are made up.
+
 ![Dashboard: spending, savings, latest additions and Mooncat points](docs/screenshots/dashboard.webp)
 
 ![The store on the dashboard, in dark mode: wishlist, last chance and newest polishes](docs/screenshots/store.webp)
@@ -23,7 +25,7 @@ A self-hosted dashboard for a [Mooncat](https://www.mooncat.com) nail polish col
 | --- | --- |
 | ![Collection sorted by color, with ratings and prices](docs/screenshots/collection.webp) | ![Shop with polishes in stock that aren't owned yet](docs/screenshots/shop.webp) |
 
-On a phone:
+On a phone, the tabs move to a bottom bar:
 
 <p>
   <img src="docs/screenshots/mobile-collection.webp" alt="Collection on a phone" width="260">
@@ -31,14 +33,14 @@ On a phone:
   <img src="docs/screenshots/mobile-ideas.webp" alt="Ideas on a phone, in dark mode" width="260">
 </p>
 
-## Running it
+## Run it
 
-```bash
-cp .env.example .env      # then fill in SHEET_URL
-docker compose up -d --build
+```sh
+cp .env.example .env   # fill in SHEET_URL, or connect the sheet later
+docker compose up -d
 ```
 
-Open `http://<your-server>:7210`. The sheet can also be connected on the Settings page.
+Open `http://<your-server>:7210`. The sheet can also be connected on the Settings page. Everything is stored in `./data`; back that folder up.
 
 | Variable | Default | |
 |---|---|---|
@@ -50,11 +52,11 @@ Open `http://<your-server>:7210`. The sheet can also be connected on the Setting
 | `PORT` | `7210` | Web port inside the container |
 | `DATA_DIR` | `/data` | SQLite database and swatches |
 
-It's meant for a home network. Don't expose it to the internet without authentication in front.
+It's meant for a home network. Don't expose it to the internet without authentication in front, such as Cloudflare Access.
 
 ### In dash-manager
 
-[dash-manager](https://github.com/sparkison/dash-manager) can run Minecat next to other dashboards in one container. It installs the bundle on the latest release, which GitHub Actions adds when a version tag such as `v1.0.0` is pushed. To try a version before releasing it, build the frontend, run `scripts/bundle.sh`, and choose the file it makes under **Install from a file**.
+[dash-manager](https://github.com/sparkison/dash-manager) runs Minecat next to other dashboards in one container, with updates at the press of a button. Paste `https://github.com/sparkison/mooncat-dashboard` under **Add an app** on its admin page.
 
 To move an existing Minecat there, stop it and copy its `data` folder to dash-manager's `data/apps/mooncat-dashboard` before installing.
 
@@ -82,7 +84,7 @@ Names are matched to the store, allowing for small spelling differences. Setting
 
 **Swatches:** pictures in the sheet aren't part of its CSV export, so they're imported by hand. Rerun this after adding some; polishes without one show Mooncat's photo.
 
-```bash
+```sh
 backend/.venv/bin/python tools/import_swatches.py "<sheet link>"   # downloads the whole sheet, about 170 MB
 ```
 
@@ -112,23 +114,29 @@ Checks run through `curl` (included in the Docker image), because Mooncat's host
 
 ## Development
 
-```bash
-# backend (Python 3.12+)
-cd backend
-python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
-SHEET_URL=... DATA_DIR=../data .venv/bin/uvicorn app.main:app --reload --port 7210
-.venv/bin/pytest
-.venv/bin/ruff check ..
+```sh
+cd backend && uv venv --seed --python 3.12 .venv && .venv/bin/pip install -r requirements-dev.txt
+DATA_DIR=../data .venv/bin/uvicorn app.main:app --reload --port 7210   # API on :7210
 
-# frontend (Node 24), proxies /api to :7210
-cd frontend
-npm install
-npm run dev
-npm test && npm run lint
+cd frontend && npm install && npm run dev   # app on :5173, using that API
 ```
 
-React, Vite, Tailwind and [shadcn/ui](https://ui.shadcn.com), with the [Catppuccin Latte & Mocha](https://shadcnthemes.com/themes/catppuccin-latte-mocha) theme.
+Without [uv](https://docs.astral.sh/uv/), use `python3.12 -m venv .venv` instead.
+
+Checks: `ruff check` in the root, `pytest` in `backend`, and `npm run lint`, `npm test` and `npm run build` in `frontend`.
+
+The UI is React + Vite + Tailwind with [shadcn/ui](https://ui.shadcn.com), in the [Catppuccin Latte & Mocha](https://shadcnthemes.com/themes/catppuccin-latte-mocha) theme.
+
+### Releases
+
+Every push to `main` is tested, checked for known vulnerabilities, and published as the `latest` Docker image. A version tag also makes a release, with the bundle that dash-manager installs:
+
+```sh
+git tag v1.2.3 && git push origin v1.2.3
+```
+
+The version in the footer comes from that tag. To try a build in dash-manager before releasing it, build the frontend, run `scripts/bundle.sh`, and choose the file it makes under **Install from a file**.
 
 ## License
 
-[MIT](LICENSE). It covers the code, not the product photos and names, which belong to their owners.
+[MIT](LICENSE) © 2026 [sparkison](https://github.com/sparkison). It covers the code, not the product photos and names, which belong to their owners.
