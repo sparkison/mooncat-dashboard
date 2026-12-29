@@ -26,3 +26,6 @@ export function sized(src: string, width: number): string {
   url.searchParams.set("width", String(width))
   return url.toString()
 }
+
+/** Totals start out as dots, so they aren't on show to anyone who happens to look. */
+export const spending = (shown: boolean, amount: number) => (shown ? formatMoney(amount) : "••••")

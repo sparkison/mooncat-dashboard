@@ -30,7 +30,7 @@ def build(data: dict, status: dict, now: float | None = None) -> dict:
     products = {p["id"]: p for p in data["shop"]}
     stats = [
         {"label": "Polishes", "value": f"{len(data['polishes']):,}"},
-        {"label": "Spent", "value": f"${data['money']['spent']:,.0f}"},
+        {"label": "Spent", "value": f"${data['money']['spent']:,.0f}", "hidden": True},
     ]
     if data["points"]:
         stats.append({"label": "Points", "value": f"{data['points']['balance']:,}"})

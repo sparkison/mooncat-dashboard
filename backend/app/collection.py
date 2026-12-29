@@ -39,7 +39,7 @@ class Matcher:
 
 def swatch(name: str, folder: Path) -> str | None:
     key = slug(name)
-    return f"/api/swatches/{key}.webp" if (folder / f"{key}.webp").is_file() else None
+    return f"api/swatches/{key}.webp" if (folder / f"{key}.webp").is_file() else None
 
 
 def swatch_colors(folder: Path) -> dict[str, str]:

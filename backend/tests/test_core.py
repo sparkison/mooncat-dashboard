@@ -109,7 +109,7 @@ def test_picked_stamping_color_replaces_the_swatch(tmp_path):
     [auto, picked] = collection.stamping(
         [{"name": "Pewter", "color": None}, {"name": "Pewter", "color": "#ff0000"}], tmp_path
     )
-    assert (auto["swatch"], auto["color"]) == ("/api/swatches/pewter.webp", "#c0c0c0")
+    assert (auto["swatch"], auto["color"]) == ("api/swatches/pewter.webp", "#c0c0c0")
     assert (picked["swatch"], picked["color"]) == (None, "#ff0000")
 
 

@@ -17,7 +17,7 @@ def event(i, product_id, kind, at=NOW, old=None, new=16):
 
 def test_numbers():
     assert summary.build(data(), STATUS, NOW) == {
-        "stats": [{"label": "Polishes", "value": "3"}, {"label": "Spent", "value": "$1,234"}],
+        "stats": [{"label": "Polishes", "value": "3"}, {"label": "Spent", "value": "$1,234", "hidden": True}],
         "notices": [], "recent": []}
     assert summary.build(data(points={"balance": 1500}), STATUS, NOW)["stats"][2]["value"] == "1,500"
 

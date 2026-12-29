@@ -166,37 +166,37 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 const json = (body: unknown) => JSON.stringify(body)
 
 export const api = {
-  overview: () => request<Overview>("/api/overview"),
-  status: () => request<Status>("/api/status"),
-  refresh: () => request<Status & { refreshed: boolean; retry_in: number }>("/api/refresh", { method: "POST" }),
+  overview: () => request<Overview>("api/overview"),
+  status: () => request<Status>("api/status"),
+  refresh: () => request<Status & { refreshed: boolean; retry_in: number }>("api/refresh", { method: "POST" }),
   addItem: (kind: Kind, fields: Partial<ItemFields>) =>
-    request<{ id: number }>("/api/items", { method: "POST", body: json({ kind, ...fields }) }),
+    request<{ id: number }>("api/items", { method: "POST", body: json({ kind, ...fields }) }),
   editItem: (id: number, fields: Partial<ItemFields>) =>
-    request(`/api/items/${id}`, { method: "PATCH", body: json(fields) }),
-  removeItem: (id: number) => request(`/api/items/${id}`, { method: "DELETE" }),
-  restoreItem: (id: number) => request(`/api/items/${id}/restore`, { method: "POST" }),
-  resetItem: (id: number) => request(`/api/items/${id}/reset`, { method: "POST" }),
+    request(`api/items/${id}`, { method: "PATCH", body: json(fields) }),
+  removeItem: (id: number) => request(`api/items/${id}`, { method: "DELETE" }),
+  restoreItem: (id: number) => request(`api/items/${id}/restore`, { method: "POST" }),
+  resetItem: (id: number) => request(`api/items/${id}/reset`, { method: "POST" }),
   uploadCatalog: (products: unknown[]) =>
-    request<{ count: number }>("/api/catalog", { method: "POST", body: json({ products }) }),
+    request<{ count: number }>("api/catalog", { method: "POST", body: json({ products }) }),
   rememberBarcode: (code: string, product_id: number) =>
-    request(`/api/barcodes/${code}`, { method: "PUT", body: json({ product_id }) }),
-  importPoints: (text: string) => request<{ rows: number }>("/api/points", { method: "POST", body: json({ text }) }),
-  removePoints: () => request("/api/points", { method: "DELETE" }),
+    request(`api/barcodes/${code}`, { method: "PUT", body: json({ product_id }) }),
+  importPoints: (text: string) => request<{ rows: number }>("api/points", { method: "POST", body: json({ text }) }),
+  removePoints: () => request("api/points", { method: "DELETE" }),
   setWish: (id: number, wished: boolean) =>
-    request(`/api/wishlist/${id}`, { method: "PUT", body: json({ wished }) }),
+    request(`api/wishlist/${id}`, { method: "PUT", body: json({ wished }) }),
   saveSkittle: (style: string, polishes: string[], name?: string) =>
-    request<{ id: number }>("/api/skittles", { method: "POST", body: json({ style, polishes, name }) }),
-  chatgpt: () => request<ChatStatus>("/api/chatgpt"),
+    request<{ id: number }>("api/skittles", { method: "POST", body: json({ style, polishes, name }) }),
+  chatgpt: () => request<ChatStatus>("api/chatgpt"),
   connectChatgpt: (other_account: boolean) =>
-    request<{ url: string }>("/api/chatgpt/connect", { method: "POST", body: json({ other_account }) }),
-  finishChatgpt: (address: string) => request("/api/chatgpt/finish", { method: "POST", body: json({ address }) }),
-  disconnectChatgpt: () => request<{ confirmed: boolean }>("/api/chatgpt", { method: "DELETE" }),
+    request<{ url: string }>("api/chatgpt/connect", { method: "POST", body: json({ other_account }) }),
+  finishChatgpt: (address: string) => request("api/chatgpt/finish", { method: "POST", body: json({ address }) }),
+  disconnectChatgpt: () => request<{ confirmed: boolean }>("api/chatgpt", { method: "DELETE" }),
   askChatgpt: (ask: { request: string; buying: boolean; starters: string[][] }) =>
-    request("/api/chatgpt/ask", { method: "POST", body: json(ask) }),
-  removeSkittle: (id: number) => request(`/api/skittles/${id}`, { method: "DELETE" }),
-  sheet: () => request<{ url: string }>("/api/sheet"),
-  saveSheet: (url: string) => request<Status>("/api/sheet", { method: "PUT", body: json({ url }) }),
-  auth: () => request<AuthStatus>("/api/auth"),
-  unlock: (password: string) => request<AuthStatus>("/api/auth/login", { method: "POST", body: json({ password }) }),
-  lock: () => request<AuthStatus>("/api/auth/logout", { method: "POST" }),
+    request("api/chatgpt/ask", { method: "POST", body: json(ask) }),
+  removeSkittle: (id: number) => request(`api/skittles/${id}`, { method: "DELETE" }),
+  sheet: () => request<{ url: string }>("api/sheet"),
+  saveSheet: (url: string) => request<Status>("api/sheet", { method: "PUT", body: json({ url }) }),
+  auth: () => request<AuthStatus>("api/auth"),
+  unlock: (password: string) => request<AuthStatus>("api/auth/login", { method: "POST", body: json({ password }) }),
+  lock: () => request<AuthStatus>("api/auth/logout", { method: "POST" }),
 }

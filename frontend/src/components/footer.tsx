@@ -16,7 +16,7 @@ export function Footer({ className }: { className?: string }) {
         <div className="flex items-center gap-2">
           © 2026
           <a href={PROFILE} target="_blank" rel="noreferrer" className={LINK}>
-            <img src="/sparkison.webp" alt="" className="size-5 rounded-full" />
+            <img src="sparkison.webp" alt="" className="size-5 rounded-full" />
             sparkison
           </a>
         </div>

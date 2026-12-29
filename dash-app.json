@@ -6,6 +6,7 @@
   "version": "dev",
   "icon": "static/favicon.svg",
   "port": 7210,
+  "relative": true,
   "private": true,
   "settings": [
     {

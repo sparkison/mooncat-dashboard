@@ -3,6 +3,7 @@ import { useMemo, useState } from "react"
 
 import { PointsCard } from "@/components/points-card"
 import { PolishImage } from "@/components/polish-image"
+import { SpendingToggle } from "@/components/spending"
 import { Stat } from "@/components/stat"
 import { StoreLink } from "@/components/store-link"
 import { StockBadge } from "@/components/stock-badge"
@@ -11,7 +12,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { WishButton } from "@/components/wish-button"
 import type { CollectionProgress, Money, Overview, ShopProduct, StoreEvent } from "@/lib/api"
-import { formatMoney, formatRelative, plural } from "@/lib/format"
+import { formatMoney, formatRelative, plural, spending } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 const RECENT = 12
@@ -20,6 +21,7 @@ const STORE_SHOWN = 6
 
 export function DashboardView({ data, onNavigate }: { data: Overview; onNavigate: (tab: "collection" | "shop") => void }) {
   const { polishes, money, shop } = data
+  const [shown, setShown] = useState(false)
   const singles = shop.filter((p) => p.kind === "polish" && p.listed)
   const ownedInStore = singles.filter((p) => p.owned).length
   const rated = polishes.filter((p) => p.rating != null)
@@ -41,8 +43,9 @@ export function DashboardView({ data, onNavigate }: { data: Overview; onNavigate
         <Stat
           icon={CircleDollarSign}
           label="Spent"
-          value={formatMoney(money.spent)}
-          detail={`${formatMoney(money.average)} a bottle on average`}
+          value={spending(shown, money.spent)}
+          detail={`${spending(shown, money.average)} a bottle on average`}
+          action={<SpendingToggle shown={shown} onChange={setShown} />}
         />
         <Stat
           icon={PiggyBank}
@@ -94,7 +97,7 @@ export function DashboardView({ data, onNavigate }: { data: Overview; onNavigate
 
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <div className="flex flex-col gap-4">
-          <MoneyCard money={money} />
+          <MoneyCard money={money} shown={shown} onShow={setShown} />
           <FinishCard finishes={data.finishes} />
         </div>
         <SetsCard data={data} />
@@ -105,7 +108,7 @@ export function DashboardView({ data, onNavigate }: { data: Overview; onNavigate
   )
 }
 
-function MoneyCard({ money }: { money: Money }) {
+function MoneyCard({ money, shown, onShow }: { money: Money; shown: boolean; onShow: (shown: boolean) => void }) {
   const parts = [
     { label: "Paid", value: money.spent, color: "bg-chart-1" },
     { label: "Discounts", value: money.discounts, color: "bg-chart-4" },
@@ -114,8 +117,11 @@ function MoneyCard({ money }: { money: Money }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Where the {formatMoney(money.retail)} went</CardTitle>
+        <CardTitle>Where the {shown ? formatMoney(money.retail) : "money"} went</CardTitle>
         <CardDescription>Full price of everything in the collection</CardDescription>
+        <CardAction>
+          <SpendingToggle shown={shown} onChange={onShow} />
+        </CardAction>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         <div className="flex h-2 gap-0.5" aria-hidden>
@@ -128,7 +134,7 @@ function MoneyCard({ money }: { money: Money }) {
             <div key={p.label} className="flex items-center gap-2">
               <span className={`size-2.5 rounded-full ${p.color}`} />
               <dt className="flex-1">{p.label}</dt>
-              <dd className="tabular-nums">{formatMoney(p.value)}</dd>
+              <dd className="tabular-nums">{spending(shown, p.value)}</dd>
               <dd className="w-10 text-right text-muted-foreground tabular-nums">
                 {money.retail ? Math.round((p.value / money.retail) * 100) : 0}%
               </dd>

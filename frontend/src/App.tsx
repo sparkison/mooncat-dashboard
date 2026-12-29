@@ -65,7 +65,7 @@ function LockScreen() {
     <main className="flex min-h-svh items-center justify-center p-4">
       <Card className="w-full max-w-sm">
         <CardHeader className="justify-items-center text-center">
-          <img src="/favicon.svg" alt="" className="size-14" />
+          <img src="favicon.svg" alt="" className="size-14" />
           <CardTitle>Minecat</CardTitle>
           <CardDescription>Enter the password to come in.</CardDescription>
         </CardHeader>
@@ -95,7 +95,7 @@ function Shell() {
               aria-label="Minecat: go to the dashboard"
               className="flex items-center gap-2 rounded-md font-semibold whitespace-nowrap outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
             >
-              <img src="/favicon.svg" alt="" className="size-7" /> Minecat
+              <img src="favicon.svg" alt="" className="size-7" /> Minecat
             </a>
           </div>
           <TabsList className="hidden md:inline-flex max-lg:[&_svg]:hidden">

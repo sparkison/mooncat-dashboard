@@ -3,15 +3,17 @@ import { useState } from "react"
 
 import { ItemDialog } from "@/components/item-dialog"
 import { PolishImage } from "@/components/polish-image"
+import { SpendingToggle } from "@/components/spending"
 import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { useAuth } from "@/hooks/use-data"
 import type { Item, Kind, Overview } from "@/lib/api"
-import { formatMoney, plural } from "@/lib/format"
+import { formatMoney, plural, spending } from "@/lib/format"
 
 export function StampingView({ data }: { data: Overview }) {
   const { stamping, plates } = data
   const [dialog, setDialog] = useState<{ kind: Kind; item?: Item } | null>(null)
+  const [shown, setShown] = useState(false)
   const { locked } = useAuth()
   const spent = stamping.reduce((sum, s) => sum + s.total, 0)
   const saved = stamping.reduce((sum, s) => sum + s.discount, 0)
@@ -37,8 +39,8 @@ export function StampingView({ data }: { data: Overview }) {
         <CardHeader>
           <CardTitle>Stamping polishes</CardTitle>
           <CardDescription>
-            {plural(stamping.length, "polish", "polishes")}, {formatMoney(spent)} spent, {formatMoney(saved)} saved. Not
-            included in the dashboard totals.
+            {plural(stamping.length, "polish", "polishes")}, {spending(shown, spent)} spent{" "}
+            <SpendingToggle shown={shown} onChange={setShown} />, {formatMoney(saved)} saved. Not included in the dashboard totals.
           </CardDescription>
           {add("stamping")}
         </CardHeader>

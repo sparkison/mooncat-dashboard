@@ -15,6 +15,8 @@ function version() {
 }
 
 export default defineConfig({
+  // relative, so it works both on its own port and under a path, like /minecat/ in dash-manager
+  base: './',
   define: { __APP_VERSION__: JSON.stringify(version()) },
   plugins: [react(), tailwindcss()],
   resolve: { alias: { '@': path.resolve(import.meta.dirname, './src') } },
