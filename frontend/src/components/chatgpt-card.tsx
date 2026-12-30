@@ -6,7 +6,7 @@ import { toast } from "sonner"
 import { USAGE_URL } from "@/components/ask-chatgpt"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { useChatgpt } from "@/hooks/use-data"
@@ -152,7 +152,9 @@ export function ChatgptCard() {
               .
             </DialogDescription>
           </DialogHeader>
-          <Button onClick={() => setWelcome(false)}>Got it</Button>
+          <DialogFooter>
+            <Button onClick={() => setWelcome(false)}>Got it</Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </Card>

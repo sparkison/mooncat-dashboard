@@ -6,7 +6,7 @@ import { toast } from "sonner"
 import { PolishImage } from "@/components/polish-image"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { api, type Overview, type ShopProduct } from "@/lib/api"
@@ -122,83 +122,84 @@ export function ScanDialog({ data, onClose }: { data: Overview; onClose: () => v
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[92svh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Scan boxes</DialogTitle>
           <DialogDescription>
             Show the barcode. If it’s a new one, show the name printed above it too. Several boxes can go one after another, or in one photo.
           </DialogDescription>
         </DialogHeader>
-        {live && <LiveScanner onFrame={onFrame} onError={() => setLive(false)} />}
-        <input
-          ref={fileRef}
-          type="file"
-          accept="image/*"
-          capture="environment"
-          className="hidden"
-          aria-label="Photo of the box"
-          onChange={(e) => onFile(e.target.files?.[0])}
-        />
-        <Button variant={live ? "ghost" : "default"} disabled={busy} onClick={() => fileRef.current?.click()}>
-          {busy ? <Loader2 className="animate-spin" /> : <Camera />} {live ? "Use a photo instead" : "Take or choose a photo"}
-        </Button>
+        <DialogBody>
+          {live && <LiveScanner onFrame={onFrame} onError={() => setLive(false)} />}
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            className="hidden"
+            aria-label="Photo of the box"
+            onChange={(e) => onFile(e.target.files?.[0])}
+          />
+          <Button variant={live ? "ghost" : "default"} disabled={busy} onClick={() => fileRef.current?.click()}>
+            {busy ? <Loader2 className="animate-spin" /> : <Camera />} {live ? "Use a photo instead" : "Take or choose a photo"}
+          </Button>
 
-        {rows.length > 0 && (
-          <ul className="flex flex-col divide-y">
-            {rows.map((r) => (
-              <li key={r.key} className="flex items-center gap-3 py-2.5">
-                <PolishImage photo={r.product?.image} className="size-12" />
-                <div className="flex min-w-0 flex-1 flex-col gap-1">
-                  <Input
-                    list="scan-names"
-                    aria-label="Polish name"
-                    placeholder="Name"
-                    value={r.typed}
-                    onChange={(e) => {
-                      const typed = e.target.value
-                      const match = products.find((p) => p.title.toLowerCase() === typed.trim().toLowerCase())
-                      update(r.key, { ...identified(match ?? null), typed })
-                    }}
-                  />
+          {rows.length > 0 && (
+            <ul className="flex flex-col divide-y">
+              {rows.map((r) => (
+                <li key={r.key} className="flex items-center gap-3 py-2.5">
+                  <PolishImage photo={r.product?.image} className="size-12" />
+                  <div className="flex min-w-0 flex-1 flex-col gap-1">
+                    <Input
+                      list="scan-names"
+                      aria-label="Polish name"
+                      placeholder="Name"
+                      value={r.typed}
+                      onChange={(e) => {
+                        const typed = e.target.value
+                        const match = products.find((p) => p.title.toLowerCase() === typed.trim().toLowerCase())
+                        update(r.key, { ...identified(match ?? null), typed })
+                      }}
+                    />
+                    {r.product && (
+                      <span className="flex items-center gap-2 text-xs text-muted-foreground">
+                        {formatMoney(r.product.price)}
+                        {r.product.owned && <Badge variant="secondary">Already in the collection</Badge>}
+                      </span>
+                    )}
+                    {!r.product && !r.typed && (
+                      <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                        {live || busy ? (
+                          <>
+                            <Loader2 className="size-3.5 animate-spin" /> {r.code ? "This barcode is new. Now show the name, or type it." : "Reading the name…"}
+                          </>
+                        ) : (
+                          "Couldn’t read the name. Type it, or take a photo of it."
+                        )}
+                      </span>
+                    )}
+                  </div>
                   {r.product && (
-                    <span className="flex items-center gap-2 text-xs text-muted-foreground">
-                      {formatMoney(r.product.price)}
-                      {r.product.owned && <Badge variant="secondary">Already in the collection</Badge>}
-                    </span>
+                    <label className="flex items-center gap-1.5 text-sm">
+                      <input type="checkbox" className="size-4 accent-primary" checked={r.add} onChange={(e) => update(r.key, { add: e.target.checked })} />
+                      Add
+                    </label>
                   )}
-                  {!r.product && !r.typed && (
-                    <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                      {live || busy ? (
-                        <>
-                          <Loader2 className="size-3.5 animate-spin" /> {r.code ? "This barcode is new. Now show the name, or type it." : "Reading the name…"}
-                        </>
-                      ) : (
-                        "Couldn’t read the name. Type it, or take a photo of it."
-                      )}
-                    </span>
-                  )}
-                </div>
-                {r.product && (
-                  <label className="flex items-center gap-1.5 text-sm">
-                    <input type="checkbox" className="size-4 accent-primary" checked={r.add} onChange={(e) => update(r.key, { add: e.target.checked })} />
-                    Add
-                  </label>
-                )}
-                <Button variant="ghost" size="icon" aria-label="Discard this scan" onClick={() => discard(r.key)}>
-                  <X />
-                </Button>
-              </li>
+                  <Button variant="ghost" size="icon" aria-label="Discard this scan" onClick={() => discard(r.key)}>
+                    <X />
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <datalist id="scan-names">
+            {products.map((p) => (
+              <option key={p.id} value={p.title} />
             ))}
-          </ul>
-        )}
-        <datalist id="scan-names">
-          {products.map((p) => (
-            <option key={p.id} value={p.title} />
-          ))}
-        </datalist>
-
+          </datalist>
+        </DialogBody>
         {rows.some((r) => r.product) && (
-          <div className="flex items-end justify-between gap-3">
+          <DialogFooter className="flex-row items-end justify-between sm:justify-between">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="scan-discount">Discount on these (%)</Label>
               <Input id="scan-discount" type="number" inputMode="decimal" min={0} max={100} placeholder="0" className="w-28" value={percent} onChange={(e) => setPercent(e.target.value)} />
@@ -207,7 +208,7 @@ export function ScanDialog({ data, onClose }: { data: Overview; onClose: () => v
               {save.isPending && <Loader2 className="animate-spin" />}
               {chosen.length ? `Add ${plural(chosen.length, "polish", "polishes")}` : learned.length ? "Remember barcodes" : "Nothing to add"}
             </Button>
-          </div>
+          </DialogFooter>
         )}
       </DialogContent>
     </Dialog>

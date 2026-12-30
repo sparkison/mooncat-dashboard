@@ -4,7 +4,7 @@ import { toast } from "sonner"
 
 import { Stars } from "@/components/stars"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { useItems } from "@/hooks/use-data"
@@ -86,73 +86,75 @@ export function ItemDialog({
           </DialogDescription>
         </DialogHeader>
         <form
-          className="flex flex-col gap-4"
+          className="contents"
           onSubmit={(e) => {
             e.preventDefault()
             submit()
           }}
         >
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="item-name">Name</Label>
-            <Input id="item-name" required maxLength={200} autoComplete="off" list={kind === "polishes" ? "store-names" : undefined} value={name} onChange={(e) => pickName(e.target.value)} />
-            {kind === "polishes" && (
-              <datalist id="store-names">
-                {shop.filter((p) => p.kind !== "set").map((p) => (
-                  <option key={p.id} value={p.title} />
-                ))}
-              </datalist>
+          <DialogBody>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="item-name">Name</Label>
+              <Input id="item-name" required maxLength={200} autoComplete="off" list={kind === "polishes" ? "store-names" : undefined} value={name} onChange={(e) => pickName(e.target.value)} />
+              {kind === "polishes" && (
+                <datalist id="store-names">
+                  {shop.filter((p) => p.kind !== "set").map((p) => (
+                    <option key={p.id} value={p.title} />
+                  ))}
+                </datalist>
+              )}
+            </div>
+            {kind === "plates" ? (
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="item-number">Number</Label>
+                <Input id="item-number" maxLength={200} value={number} onChange={(e) => setNumber(e.target.value)} />
+              </div>
+            ) : (
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="item-type">Finish</Label>
+                <Input id="item-type" maxLength={200} placeholder="Magnetic Multichrome" value={type} onChange={(e) => setType(e.target.value)} />
+              </div>
             )}
-          </div>
-          {kind === "plates" ? (
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="item-number">Number</Label>
-              <Input id="item-number" maxLength={200} value={number} onChange={(e) => setNumber(e.target.value)} />
-            </div>
-          ) : (
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="item-type">Finish</Label>
-              <Input id="item-type" maxLength={200} placeholder="Magnetic Multichrome" value={type} onChange={(e) => setType(e.target.value)} />
-            </div>
-          )}
-          {priced && (
-            <>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="item-price">Full price ($)</Label>
-                  <Input id="item-price" type="number" inputMode="decimal" min={0} step="0.01" value={price} onChange={(e) => setPrice(e.target.value)} />
+            {priced && (
+              <>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="item-price">Full price ($)</Label>
+                    <Input id="item-price" type="number" inputMode="decimal" min={0} step="0.01" value={price} onChange={(e) => setPrice(e.target.value)} />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="item-discount">Discount ($)</Label>
+                    <Input id="item-discount" type="number" inputMode="decimal" min={0} step="0.01" value={discount} onChange={(e) => setDiscount(e.target.value)} />
+                  </div>
                 </div>
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="item-discount">Discount ($)</Label>
-                  <Input id="item-discount" type="number" inputMode="decimal" min={0} step="0.01" value={discount} onChange={(e) => setDiscount(e.target.value)} />
+                <div className="flex items-center justify-between">
+                  <span>
+                    Paid <strong>{total ? formatMoney(total) : "nothing (free bonus)"}</strong>
+                  </span>
+                  {total > 0 && (
+                    <Button type="button" variant="outline" size="sm" onClick={() => setDiscount(price)}>
+                      It was free
+                    </Button>
+                  )}
                 </div>
-              </div>
+              </>
+            )}
+            {kind === "polishes" && (
               <div className="flex items-center justify-between">
-                <span>
-                  Paid <strong>{total ? formatMoney(total) : "nothing (free bonus)"}</strong>
-                </span>
-                {total > 0 && (
-                  <Button type="button" variant="outline" size="sm" onClick={() => setDiscount(price)}>
-                    It was free
-                  </Button>
-                )}
+                <span className="font-medium">Rating</span>
+                <Stars rating={rating} onRate={setRating} />
               </div>
-            </>
-          )}
-          {kind === "polishes" && (
-            <div className="flex items-center justify-between">
-              <span className="font-medium">Rating</span>
-              <Stars rating={rating} onRate={setRating} />
-            </div>
-          )}
-          {priced && (
-            <div className="flex items-center justify-between">
-              <Label htmlFor="item-color">
-                Color <span className="font-normal text-muted-foreground">{kind === "polishes" && (color ? "for the rainbow sort" : "found automatically if possible")}</span>
-              </Label>
-              <input id="item-color" type="color" className="h-8 w-14 cursor-pointer rounded-md border bg-transparent p-0.5" value={color ?? "#808080"} onChange={(e) => setColor(e.target.value)} />
-            </div>
-          )}
-          <div className="flex flex-wrap items-center gap-2">
+            )}
+            {priced && (
+              <div className="flex items-center justify-between">
+                <Label htmlFor="item-color">
+                  Color <span className="font-normal text-muted-foreground">{kind === "polishes" && (color ? "for the rainbow sort" : "found automatically if possible")}</span>
+                </Label>
+                <input id="item-color" type="color" className="h-8 w-14 cursor-pointer rounded-md border bg-transparent p-0.5" value={color ?? "#808080"} onChange={(e) => setColor(e.target.value)} />
+              </div>
+            )}
+          </DialogBody>
+          <DialogFooter className="flex-row flex-wrap items-center">
             {item && (
               <Button
                 type="button"
@@ -180,7 +182,7 @@ export function ItemDialog({
             <Button type="submit" className="ml-auto" disabled={!name.trim() || save.isPending}>
               {save.isPending && <Loader2 className="animate-spin" />} {item ? "Save" : "Add"}
             </Button>
-          </div>
+          </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>

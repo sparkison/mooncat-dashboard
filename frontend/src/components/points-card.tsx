@@ -7,7 +7,7 @@ import { PolishImage } from "@/components/polish-image"
 import { StoreLink } from "@/components/store-link"
 import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
 import { useAuth } from "@/hooks/use-data"
 import { api, type Overview, type Points } from "@/lib/api"
@@ -199,25 +199,27 @@ function ImportDialog({ hasPoints, onClose, onEarned }: { hasPoints: boolean; on
           </DialogDescription>
         </DialogHeader>
         <form
-          className="flex min-w-0 flex-col gap-3"
+          className="contents"
           onSubmit={(e) => {
             e.preventDefault()
             save.mutate()
           }}
         >
-          <Label htmlFor="points-text">Activity History</Label>
-          <textarea
-            id="points-text"
-            rows={8}
-            autoFocus
-            placeholder="Date  Action  Points  Status"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            className="w-full resize-y rounded-lg border border-input bg-transparent px-2.5 py-2 text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm"
-          />
-          <p className="text-xs text-muted-foreground">Coupon codes in the table aren’t saved.</p>
-          {save.error && <p className="text-sm text-destructive">{save.error.message}</p>}
-          <div className="flex justify-between gap-2">
+          <DialogBody className="gap-3">
+            <Label htmlFor="points-text">Activity History</Label>
+            <textarea
+              id="points-text"
+              rows={8}
+              autoFocus
+              placeholder="Date  Action  Points  Status"
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              className="w-full resize-y rounded-lg border border-input bg-transparent px-2.5 py-2 text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm"
+            />
+            <p className="text-xs text-muted-foreground">Coupon codes in the table aren’t saved.</p>
+            {save.error && <p className="text-sm text-destructive">{save.error.message}</p>}
+          </DialogBody>
+          <DialogFooter className="flex-row justify-between sm:justify-between">
             {hasPoints ? (
               <Button type="button" variant="ghost" disabled={remove.isPending} onClick={() => remove.mutate()}>
                 <Trash2 /> Remove history
@@ -228,7 +230,7 @@ function ImportDialog({ hasPoints, onClose, onEarned }: { hasPoints: boolean; on
             <Button type="submit" disabled={!text.trim() || save.isPending}>
               {save.isPending && <Loader2 className="animate-spin" />} Save
             </Button>
-          </div>
+          </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>
